@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>On Occasion — Wardrobe Tracker</title>
+<meta name="referrer" content="no-referrer">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1A1108; --cream: #F5F0E8; --terra: #C0392B; --terra-lt: #F4E0DD;
+  --stone: #7A6A5A; --stone-lt: #EDE8DF; --white: #fff;
+  --green: #2E7D32; --green-lt: #E8F5E9;
+  --amber: #854F0B; --amber-lt: #FFF8E1;
+  --red: #C62828; --red-lt: #FDECEA;
+  --blue: #1565C0; --blue-lt: #E3F2FD;
+  --border: rgba(26,17,8,.1); --border-md: rgba(26,17,8,.18);
+  --shadow: 0 1px 3px rgba(26,17,8,.08), 0 4px 16px rgba(26,17,8,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:15px}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+header{background:var(--ink);padding:1.1rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--terra);position:sticky;top:0;z-index:100}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:600;color:var(--terra);letter-spacing:.03em}
+.logo-sub{font-size:.65rem;color:rgba(255,255,255,.35);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:12px}
+.stat-chip{text-align:right}
+.stat-chip .val{font-size:1.1rem;font-weight:500;color:#fff}
+.stat-chip .lbl{font-size:.6rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em}
+main{padding:1.5rem 2rem 4rem;max-width:1200px;margin:0 auto;width:100%}
+
+/* ── ADD DRESS SECTION ── */
+.add-section{background:var(--white);border:0.5px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.75rem;box-shadow:var(--shadow)}
+.add-title{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:600;color:var(--ink);margin-bottom:4px}
+.add-sub{font-size:.82rem;color:var(--stone);margin-bottom:1rem}
+.url-row{display:flex;gap:10px}
+.url-input{flex:1;padding:10px 14px;border:0.5px solid var(--border-md);border-radius:8px;font-size:.875rem;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--cream);outline:none;transition:border-color .15s}
+.url-input:focus{border-color:var(--terra)}
+.url-input::placeholder{color:var(--stone);opacity:.7}
+.btn-fetch{padding:10px 20px;background:var(--ink);color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.btn-fetch:hover{background:#2C1D12}
+.btn-fetch:disabled{opacity:.5;cursor:not-allowed}
+.manual-toggle{font-size:.78rem;color:var(--terra);cursor:pointer;text-decoration:underline;margin-top:8px;display:inline-block}
+.manual-form{display:none;margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--border)}
+.manual-form.open{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+.form-group label{font-size:.72rem;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--stone);display:block;margin-bottom:4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 11px;border:0.5px solid var(--border-md);border-radius:7px;font-size:.875rem;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--cream);outline:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--terra)}
+.form-group textarea{resize:vertical;min-height:60px}
+.btn-add{padding:9px 20px;background:var(--terra);color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-add:hover{background:#A93226}
+.fetched-preview{display:none;margin-top:1rem;padding:1rem;background:var(--stone-lt);border-radius:10px;border:0.5px solid var(--border)}
+.fetched-preview.show{display:block}
+.preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+.preview-field label{font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--stone);margin-bottom:3px;display:block}
+.preview-field input,.preview-field select{width:100%;padding:7px 10px;border:0.5px solid var(--border-md);border-radius:6px;font-size:.875rem;font-family:'DM Sans',sans-serif;background:var(--white)}
+.preview-actions{display:flex;gap:8px}
+.btn-confirm{padding:8px 18px;background:var(--green);color:#fff;border:none;border-radius:7px;font-size:.8rem;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-cancel{padding:8px 14px;background:transparent;color:var(--stone);border:0.5px solid var(--border-md);border-radius:7px;font-size:.8rem;cursor:pointer;font-family:'DM Sans',sans-serif}
+.img-drop{width:100%;height:100px;border:1.5px dashed var(--border-md);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.78rem;color:var(--stone);cursor:pointer;background:var(--cream);transition:all .15s;margin-top:6px;position:relative;overflow:hidden}
+.img-drop:hover{border-color:var(--terra);background:var(--terra-lt)}
+.img-drop.has-image{border:none;padding:0}
+.img-drop.has-image img{width:100%;height:100%;object-fit:cover;border-radius:7px}
+.img-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* ── SUMMARY ROW ── */
+.summary-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.75rem}
+.sum-card{background:var(--white);border:0.5px solid var(--border);border-radius:10px;padding:.875rem 1rem;box-shadow:var(--shadow)}
+.sum-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:var(--stone);margin-bottom:4px}
+.sum-val{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:600;line-height:1}
+.sum-val.green{color:var(--green)}.sum-val.amber{color:var(--amber)}.sum-val.red{color:var(--red)}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.filter-btns{display:flex;gap:6px;flex-wrap:wrap}
+.fb{padding:5px 14px;border-radius:20px;border:0.5px solid var(--border-md);background:transparent;font-size:.78rem;cursor:pointer;color:var(--stone);font-family:'DM Sans',sans-serif;transition:all .15s}
+.fb.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ml-auto{margin-left:auto}
+.sort-select{padding:5px 10px;border:0.5px solid var(--border-md);border-radius:7px;font-size:.78rem;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--cream);outline:none}
+
+/* ── DRESS GRID ── */
+.dress-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem}
+
+/* ── DRESS CARD — new editorial design ── */
+.dress-card{background:var(--white);border:0.5px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;cursor:pointer;display:flex;flex-direction:column}
+.dress-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(26,17,8,.13)}
+
+/* Card image — full width hero */
+.dc-img{width:100%;aspect-ratio:3/4;overflow:hidden;position:relative;background:var(--stone-lt);flex-shrink:0}
+.dc-img img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.dress-card:hover .dc-img img{transform:scale(1.03)}
+.dc-img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;opacity:.2}
+
+/* Status badge on image */
+.dc-status-badge{position:absolute;top:10px;left:10px;font-size:.65rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;backdrop-filter:blur(6px)}
+.status-considering{background:rgba(255,248,225,.92);color:var(--amber)}
+.status-purchased{background:rgba(232,245,233,.92);color:var(--green)}
+.status-passed{background:rgba(238,238,238,.92);color:#888}
+
+/* Traffic light score badge */
+.dc-score{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,.5)}
+.score-green{background:rgba(46,125,50,.85);color:#fff}
+.score-amber{background:rgba(133,79,11,.85);color:#fff}
+.score-red{background:rgba(198,40,40,.85);color:#fff}
+
+/* Card body */
+.dc-body{padding:1rem 1rem .75rem;flex:1;display:flex;flex-direction:column;gap:.5rem}
+.dc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.dc-name{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;color:var(--ink);line-height:1.25;flex:1}
+.dc-brand{font-size:.75rem;color:var(--stone);letter-spacing:.03em;margin-top:1px}
+.dc-actions{display:flex;gap:5px;flex-shrink:0}
+.dc-btn{width:26px;height:26px;border-radius:6px;border:0.5px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--stone);transition:all .15s}
+.dc-btn:hover{background:var(--stone-lt);color:var(--ink)}
+.dc-btn.del:hover{background:var(--red-lt);color:var(--red);border-color:var(--red)}
+
+/* Key metrics strip */
+.dc-metrics-strip{display:flex;gap:0;border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border);margin:0 -1rem}
+.dm-s{flex:1;padding:.5rem .75rem;text-align:center;border-right:0.5px solid var(--border)}
+.dm-s:last-child{border-right:none}
+.dm-s-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.08em;color:var(--stone);margin-bottom:2px}
+.dm-s-val{font-size:.88rem;font-weight:500;color:var(--ink)}
+.dm-s-val.green{color:var(--green)}.dm-s-val.amber{color:var(--amber)}.dm-s-val.red{color:var(--red)}
+
+/* Card footer */
+.dc-footer{display:flex;align-items:center;justify-content:space-between;padding:.6rem 1rem;font-size:.72rem;color:var(--stone)}
+.dc-footer a{color:var(--terra);text-decoration:none;font-size:.72rem}
+.dc-footer a:hover{text-decoration:underline}
+.dc-link-btn{color:var(--terra);font-size:.72rem;text-decoration:none}
+.dc-link-btn:hover{text-decoration:underline}
+
+/* Status selector on card */
+.status-select{font-size:.72rem;padding:3px 6px;border:0.5px solid var(--border);border-radius:6px;background:var(--cream);font-family:'DM Sans',sans-serif;color:var(--ink);cursor:pointer;outline:none}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:4rem 2rem;color:var(--stone)}
+.empty-icon{font-size:3rem;margin-bottom:1rem;opacity:.25}
+.empty-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:600;margin-bottom:.5rem;color:var(--ink)}
+.empty-sub{font-size:.85rem;line-height:1.6}
+
+/* ── INDIVIDUAL DRESS VIEW (full-screen overlay) ── */
+.dress-view-overlay{position:fixed;inset:0;background:rgba(26,17,8,.82);z-index:300;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.dress-view{background:var(--white);border-radius:16px;width:100%;max-width:860px;max-height:92vh;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.dv-img{position:relative;background:var(--stone-lt);border-radius:16px 0 0 16px;overflow:hidden;min-height:500px}
+.dv-img img{width:100%;height:100%;object-fit:cover}
+.dv-img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:5rem;opacity:.15;min-height:500px}
+.dv-nav{position:absolute;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;width:100%;padding:0 12px;pointer-events:none}
+.dv-arrow{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.85);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink);pointer-events:all;transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.dv-arrow:hover{background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.dv-content{padding:2rem;overflow-y:auto;display:flex;flex-direction:column;gap:1.25rem}
+.dv-close{position:absolute;top:1rem;right:1rem;width:32px;height:32px;border-radius:50%;background:rgba(26,17,8,.5);border:none;cursor:pointer;color:#fff;font-size:1rem;display:flex;align-items:center;justify-content:center;z-index:10}
+.dv-close:hover{background:var(--ink)}
+.dv-header{}
+.dv-cat{font-size:.65rem;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--stone);margin-bottom:6px}
+.dv-name{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:600;line-height:1.2;margin-bottom:4px}
+.dv-brand{font-size:.85rem;color:var(--stone)}
+.dv-status-row{display:flex;align-items:center;gap:10px}
+.dv-status-label{font-size:.75rem;color:var(--stone)}
+.dv-status-btns{display:flex;gap:6px}
+.dv-sb{padding:5px 12px;border-radius:20px;border:0.5px solid var(--border-md);font-size:.75rem;cursor:pointer;font-family:'DM Sans',sans-serif;background:transparent;color:var(--stone);transition:all .15s}
+.dv-sb.active-considering{background:var(--amber-lt);color:var(--amber);border-color:var(--amber)}
+.dv-sb.active-purchased{background:var(--green-lt);color:var(--green);border-color:var(--green)}
+.dv-sb.active-passed{background:var(--stone-lt);color:var(--stone);border-color:var(--stone)}
+.dv-score-row{display:flex;align-items:center;gap:8px}
+.dv-score-dot{width:14px;height:14px;border-radius:50%}
+.dv-score-label{font-size:.82rem;font-weight:500}
+.dv-score-sub{font-size:.75rem;color:var(--stone)}
+.dv-section-title{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--stone);margin-bottom:.6rem}
+.dv-breakdown{background:var(--stone-lt);border-radius:10px;padding:.875rem 1rem}
+.dv-brow{display:flex;justify-content:space-between;font-size:.82rem;padding:4px 0;border-bottom:0.5px solid var(--border)}
+.dv-brow:last-child{border-bottom:none;font-weight:500;margin-top:2px;padding-top:6px}
+.dv-brow .bl{color:var(--stone)}
+.dv-brow .bv.pos{color:var(--green)}.dv-brow .bv.neg{color:var(--red)}.dv-brow .bv.total{color:var(--ink);font-weight:500}
+.be-bar{margin-top:0}
+.be-label{display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:5px}
+.be-track{height:6px;background:var(--stone-lt);border-radius:4px;overflow:hidden}
+.be-fill{height:6px;border-radius:4px}
+.dv-meta{display:flex;gap:8px;flex-wrap:wrap}
+.dv-meta-chip{background:var(--stone-lt);border-radius:6px;padding:4px 10px;font-size:.75rem;color:var(--stone)}
+.dv-meta-chip span{color:var(--ink);font-weight:500}
+.dv-actions-row{display:flex;gap:8px;margin-top:auto;padding-top:.5rem}
+.dv-action-btn{flex:1;padding:9px;border:0.5px solid var(--border-md);border-radius:8px;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;background:transparent;color:var(--stone);transition:all .15s;text-align:center}
+.dv-action-btn:hover{background:var(--stone-lt);color:var(--ink)}
+.dv-action-btn.primary{background:var(--terra);color:#fff;border-color:var(--terra)}
+.dv-action-btn.primary:hover{background:#A93226}
+.dv-counter{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:.7rem;color:rgba(255,255,255,.6);background:rgba(26,17,8,.5);padding:3px 10px;border-radius:20px}
+
+/* ── EDIT MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(26,17,8,.5);z-index:400;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:var(--white);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;margin-bottom:1.25rem}
+.modal-actions{display:flex;gap:8px;margin-top:1.25rem}
+
+/* ── COMPARE ── */
+.compare-bar{background:var(--ink);color:#fff;padding:.75rem 1.25rem;border-radius:10px;display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;font-size:.83rem}
+.compare-bar.hidden{display:none}
+.btn-compare{padding:6px 14px;background:var(--terra);color:#fff;border:none;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-compare-clear{background:transparent;border:0.5px solid rgba(255,255,255,.3);padding:6px 10px;border-radius:6px;font-size:.78rem;cursor:pointer;color:rgba(255,255,255,.7);font-family:'DM Sans',sans-serif}
+
+@media(max-width:640px){
+  main{padding:1rem 1rem 3rem}
+  header{padding:.875rem 1rem}
+  .url-row{flex-direction:column}
+  .dress-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .dress-view{grid-template-columns:1fr;max-height:95vh}
+  .dv-img{min-height:280px;border-radius:16px 16px 0 0}
+}
+
+/* ════════ REDESIGN (Dec 2026) ════════ */
+:root{--terra:#B5452F;--terra-lt:#F6E6E1;--radius:14px}
+html,body{font-size:15px;background:#F7F3EC}
+.app{grid-template-rows:auto 1fr auto}
+header{background:#fff;border-bottom:1px solid var(--border);padding:.9rem 2rem;box-shadow:0 1px 0 rgba(26,17,8,.03)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-logo{height:44px;width:auto;display:block}
+.brand-word{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:.02em;line-height:1}
+.brand-divider{width:1px;height:28px;background:var(--border-md)}
+.brand-sub{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
+.hdr-actions{display:flex;align-items:center;gap:8px}
+.hbtn{padding:7px 13px;border-radius:8px;border:1px solid var(--border-md);background:#fff;color:var(--ink);font-size:.78rem;font-family:'DM Sans',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap}
+.hbtn:hover{background:var(--stone-lt)}
+.hbtn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.hbtn.primary:hover{background:#2C1D12}
+#sync-btn{color:#fff;border:none}
+main{max-width:1240px;padding:1.75rem 2rem 4rem}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.page-title{font-family:'Cormorant Garamond',serif;font-size:2.1rem;font-weight:600;line-height:1.1}
+.page-sub{font-size:.85rem;color:var(--stone);margin-top:4px}
+.add-section{display:none;border-radius:var(--radius)}
+.add-section.open{display:block}
+.summary-row{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sum-card{border-radius:var(--radius);padding:1rem 1.1rem;border:1px solid var(--border);box-shadow:none}
+.sum-lbl{font-size:.64rem;letter-spacing:.12em}
+.sum-val{font-size:1.9rem}
+.sum-note{font-size:.72rem;color:var(--stone);margin-top:6px}
+.toolbar{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:.7rem .8rem;gap:10px;position:sticky;top:76px;z-index:50}
+.search{flex:1 1 220px;min-width:180px;position:relative}
+.search input{width:100%;padding:8px 12px 8px 32px;border:1px solid var(--border-md);border-radius:9px;font-size:.84rem;font-family:'DM Sans',sans-serif;background:var(--cream);outline:none}
+.search input:focus{border-color:var(--terra);background:#fff}
+.search::before{content:'⌕';position:absolute;left:11px;top:50%;transform:translateY(-52%);color:var(--stone);font-size:1rem}
+.seg{display:flex;background:var(--stone-lt);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;padding:6px 11px;border-radius:7px;font-size:.78rem;font-family:'DM Sans',sans-serif;color:var(--stone);cursor:pointer;white-space:nowrap}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(26,17,8,.12)}
+.seg .count{font-size:.68rem;opacity:.7;margin-left:4px}
+.sort-select{padding:7px 10px;border:1px solid var(--border-md);border-radius:9px;font-size:.78rem;background:#fff}
+.result-line{font-size:.78rem;color:var(--stone);margin:-.25rem 0 1rem .2rem}
+.dress-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.1rem}
+.dress-card{border-radius:var(--radius);border:1px solid var(--border);box-shadow:none}
+.dress-card:hover{box-shadow:0 10px 30px rgba(26,17,8,.10)}
+.dc-img{aspect-ratio:4/5}
+.dc-img-placeholder,.dv-img-placeholder{opacity:1;background:linear-gradient(160deg,#EFE8DC,#E4DACB);color:rgba(26,17,8,.28);font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-style:italic;letter-spacing:.04em}
+.dc-name{font-size:1.15rem}
+.dc-size{font-size:.7rem;color:var(--stone);margin-top:4px}
+.dc-size.missing{color:var(--amber)}
+/* list view */
+.dress-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:.84rem}
+.dress-table th{text-align:left;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stone);font-weight:500;padding:.7rem .8rem;border-bottom:1px solid var(--border);background:#FBF8F3;white-space:nowrap}
+.dress-table td{padding:.55rem .8rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.dress-table tr:last-child td{border-bottom:none}
+.dress-table tbody tr{cursor:pointer}
+.dress-table tbody tr:hover td{background:#FBF8F3}
+.dress-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dt-thumb{width:40px;height:50px;border-radius:6px;object-fit:cover;background:var(--stone-lt);display:block}
+.dt-thumb.ph{display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-style:italic;color:rgba(26,17,8,.3)}
+.dt-name{font-weight:500}
+.dt-brand{font-size:.74rem;color:var(--stone)}
+.dt-status{font-size:.74rem;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:#fff;font-family:'DM Sans',sans-serif}
+.sig{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.sig.green{background:var(--green)}.sig.amber{background:#C98A1B}.sig.red{background:var(--red)}
+.table-wrap{overflow-x:auto}
+footer.site-foot{text-align:center;padding:2rem 1rem 2.5rem;font-size:.74rem;color:var(--stone);letter-spacing:.08em}
+footer.site-foot em{font-family:'Cormorant Garamond',serif;font-size:1rem;letter-spacing:.02em;color:var(--ink)}
+.empty-icon{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:2.6rem;opacity:.35}
+
+/* fun touches */
+:root{--blush:#F3D9D2;--sage:#DDE5D6;--butter:#F6EBC9}
+.launch-card{background:linear-gradient(120deg,#2A1A10 0%,#4A2A1E 60%,#7A3B2B 100%);color:#fff;border-radius:18px;padding:1.4rem 1.6rem;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.launch-card::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(243,217,210,.35),transparent 70%)}
+.lc-left{flex:1;min-width:0;position:relative;z-index:1}
+.lc-kicker{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blush);opacity:.9}
+.lc-title{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;margin:.2rem 0 .7rem}
+.lc-title input{width:2.6em;background:rgba(255,255,255,.12);border:1px dashed rgba(255,255,255,.4);border-radius:6px;color:#fff;font:inherit;text-align:center;padding:0 2px}
+.lc-bar{height:10px;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden;max-width:560px}
+.lc-fill{height:100%;width:0;background:linear-gradient(90deg,#F3D9D2,#E8A598);border-radius:10px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.lc-note{font-size:.78rem;opacity:.75;margin-top:.55rem}
+.lc-count{text-align:center;position:relative;z-index:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:.8rem 1.2rem}
+.lc-days{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:600;line-height:1}
+.lc-days-lbl{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-top:4px}
+.sum-card:nth-child(1){background:var(--sage)}
+.sum-card:nth-child(2){background:#fff}
+.sum-card:nth-child(3){background:var(--blush)}
+.sum-card:nth-child(4){background:#fff}
+.sum-card:nth-child(5){background:var(--butter)}
+.status-considering{background:rgba(246,235,201,.95)}
+.status-purchased{background:rgba(221,229,214,.95)}
+.dress-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.dress-card:hover{transform:translateY(-4px) rotate(-.3deg)}
+.dc-img-placeholder:nth-child(n){}
+.dress-card:nth-child(3n+1) .dc-img-placeholder{background:linear-gradient(160deg,#F6E3DD,#EBCFC6)}
+.dress-card:nth-child(3n+2) .dc-img-placeholder{background:linear-gradient(160deg,#E6ECDF,#D3DDCA)}
+.dress-card:nth-child(3n) .dc-img-placeholder{background:linear-gradient(160deg,#F7EFD6,#EBDDB5)}
+.hbtn.primary{background:var(--terra);border-color:var(--terra)}
+.hbtn.primary:hover{background:#963826}
+@media(max-width:760px){.launch-card{flex-direction:column;align-items:flex-start}.lc-count{align-self:stretch}}
+
+@media(max-width:760px){
+  header{padding:.75rem 1rem}
+  .brand-divider,.brand-sub{display:none}
+  .hbtn .lbl{display:none}
+  main{padding:1.1rem 1rem 3rem}
+  .toolbar{position:static}
+  .seg{overflow-x:auto;max-width:100%}
+  .dress-table .hide-sm{display:none}
+}
+
+/* dress view navigation */
+.dv-arrow{width:44px;height:44px;font-size:1.4rem;background:rgba(255,255,255,.95)}
+.dv-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:1rem;margin-top:.25rem}
+.dv-step{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border-md);border-radius:12px;background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;text-align:left;color:var(--ink);transition:all .15s}
+.dv-step:hover{background:var(--terra-lt);border-color:var(--terra)}
+.dv-step.next{justify-content:flex-end;text-align:right}
+.dv-step span:not(.dv-step-arrow){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem}
+.dv-step small{display:block;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stone)}
+.dv-step-arrow{font-size:1.2rem;color:var(--terra);flex-shrink:0}
+.dv-step-count{font-size:.72rem;color:var(--stone);white-space:nowrap}
+.dv-side{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--ink);font-size:1.5rem;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:301;transition:transform .15s}
+.dv-side:hover{transform:translateY(-50%) scale(1.08)}
+.dv-side.left{left:max(12px,calc(50% - 430px - 76px))}
+.dv-side.right{right:max(12px,calc(50% - 430px - 76px))}
+@media(max-width:1040px){.dv-side{display:none}}
+
+/* offers */
+.offer-banner{display:flex;align-items:center;gap:12px;background:#FFF4E5;border:1px solid #F1C98B;border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem;cursor:pointer;font-size:.86rem;transition:transform .15s}
+.offer-banner:hover{transform:translateY(-1px)}
+.ob-tag{width:30px;height:30px;border-radius:50%;background:var(--terra);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+.ob-go{margin-left:auto;color:var(--terra);font-weight:500;white-space:nowrap}
+.dc-offer{position:absolute;left:10px;bottom:10px;background:var(--terra);color:#fff;font-size:.72rem;font-weight:600;padding:4px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.dt-offer{display:inline-block;margin-left:6px;background:var(--terra);color:#fff;font-size:.66rem;font-weight:600;padding:2px 7px;border-radius:12px;vertical-align:middle}
+.dv-offer{background:#FFF4E5;border:1px solid #F1C98B;border-radius:10px;padding:.7rem .9rem;font-size:.82rem;line-height:1.5}
+.dv-offer strong{color:var(--terra)}
+.dv-pricewatch{font-size:.72rem;color:var(--stone)}
+
+/* collection + rentals */
+.lc-title{font-size:1.6rem}
+.gaps-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:1rem}
+.gaps-head{display:flex;align-items:baseline;gap:10px;margin-bottom:.8rem;flex-wrap:wrap}
+.gaps-title{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600}
+.gaps-sub{font-size:.76rem;color:var(--stone)}
+.gaps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem 1.5rem}
+.gaps-lbl{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stone);margin-bottom:6px}
+.gaps-lbl em{text-transform:none;letter-spacing:0;font-style:normal;color:var(--amber)}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:var(--sage);font-size:.76rem;color:var(--ink)}
+.gchip b{font-weight:600;font-size:.7rem;opacity:.75}
+.gchip.empty{background:transparent;border:1px dashed var(--border-md);color:var(--stone)}
+.gaps-tips{margin:.9rem 0 0 1.1rem;font-size:.82rem;line-height:1.6;color:var(--ink)}
+.rl-summary{font-size:.82rem;margin-bottom:6px}
+.rl-bar{height:6px;background:var(--stone-lt);border-radius:4px;overflow:hidden;margin-bottom:.6rem}
+.rl-bar div{height:100%;background:var(--green);border-radius:4px}
+.rl-list{border:1px solid var(--border);border-radius:10px;margin-bottom:.6rem}
+.rl-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;font-size:.8rem;border-bottom:1px solid var(--border)}
+.rl-row:last-child{border-bottom:none}
+.rl-notes{color:var(--stone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-del{border:none;background:transparent;color:var(--stone);cursor:pointer;font-size:.8rem}
+.rl-del:hover{color:var(--red)}
+.rl-add{display:grid;grid-template-columns:minmax(135px,1.2fr) minmax(70px,.6fr) 1.2fr auto;gap:6px}
+.rl-add input{padding:7px 9px;border:1px solid var(--border-md);border-radius:8px;font-size:.8rem;font-family:'DM Sans',sans-serif;background:var(--cream);min-width:0}
+.rl-add .dv-action-btn{flex:none;padding:7px 12px}
+@media(max-width:640px){.rl-add{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <span id="brand-mark"></span>
+    <span class="brand-divider"></span>
+    <span class="brand-sub">Wardrobe Tracker</span>
+  </div>
+  <div class="hdr-actions">
+    <button class="hbtn" onclick="exportWardrobe()" title="Download a backup">↓ <span class="lbl">Export</span></button>
+    <label class="hbtn" title="Load a backup">↑ <span class="lbl">Import</span><input type="file" accept=".json" onchange="importWardrobe(event)" style="display:none" /></label>
+    <button class="hbtn" onclick="openSyncSettings()" id="sync-btn">⟳ Sheets</button>
+  </div>
+</header>
+
+<main>
+
+  <div class="page-head">
+    <div>
+      <div class="page-title">Wardrobe</div>
+      <div class="page-sub">Every dress you're considering, buying or have passed on, with the numbers behind each one.</div>
+    </div>
+    <button class="hbtn primary" onclick="toggleAddPanel()">+ Add dress</button>
+  </div>
+
+  <!-- ADD DRESS -->
+  <div class="add-section" id="add-section">
+    <div class="add-title">Add a dress</div>
+    <div class="add-sub">Paste a product URL to pre-fill details, or add manually.</div>
+    <div class="url-row">
+      <input class="url-input" id="url-input" type="url" placeholder="Paste product URL — name & brand pre-filled automatically" />
+      <button class="btn-fetch" id="btn-fetch" onclick="fetchUrl()">Add dress →</button>
+    </div>
+    <div id="fetch-error" style="display:none;margin-top:8px;padding:8px 12px;background:var(--amber-lt);color:var(--amber);border-radius:7px;font-size:.8rem;border-left:3px solid var(--amber)"></div>
+    <span class="manual-toggle" onclick="toggleManual()">+ Add manually instead</span>
+    <div class="fetched-preview" id="fetched-preview">
+      <div style="font-size:.82rem;font-weight:500;color:var(--green);margin-bottom:.75rem">✓ Details found — review and confirm</div>
+      <div class="preview-grid" id="preview-fields"></div>
+      <div class="preview-actions">
+        <button class="btn-confirm" onclick="confirmAdd()">Add to wardrobe</button>
+        <button class="btn-cancel" onclick="cancelPreview()">Cancel</button>
+      </div>
+    </div>
+    <div class="manual-form" id="manual-form">
+      <div class="form-grid">
+        <div class="form-group"><label>Dress name</label><input id="m-name" placeholder="e.g. Waterfall Dress" /></div>
+        <div class="form-group"><label>Designer / Brand</label><input id="m-brand" placeholder="e.g. Georgia Hardinge" /></div>
+        <div class="form-group"><label>Category</label>
+          <select id="m-cat">
+            <option value="Evening dresses">Evening dresses</option>
+            <option value="Bridal">Bridal</option>
+            <option value="Bridesmaids">Bridesmaids</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="m-status">
+            <option value="considering">Considering</option>
+            <option value="purchased">Purchased</option>
+            <option value="passed">Passed</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Retail price (£)</label><input id="m-price" type="number" placeholder="255" /></div>
+        <div class="form-group"><label>Rental price (£)</label><input id="m-rental" type="number" placeholder="90" /></div>
+        <div class="form-group"><label>Sizes available</label><input id="m-sizes" placeholder="e.g. 8–16" /></div>
+        <div class="form-group"><label>Colour</label><input id="m-colour" placeholder="e.g. Blush pink" /></div>
+        <div class="form-group"><label>Product URL</label><input id="m-url" placeholder="https://..." /></div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Dress image</label>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+            <label style="padding:8px 16px;background:var(--ink);color:#fff;border-radius:7px;font-size:.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">
+              📷 Upload image
+              <input type="file" id="m-img-file" accept="image/*" style="display:none" onchange="handleImgFile(event,'m')" />
+            </label>
+            <span style="font-size:.75rem;color:var(--stone)">or paste a screenshot anywhere (Cmd+V / Ctrl+V)</span>
+          </div>
+          <input id="m-image" placeholder="Or paste image URL here" style="width:100%;padding:8px 11px;border:0.5px solid var(--border-md);border-radius:7px;font-size:.875rem;font-family:'DM Sans',sans-serif;background:var(--cream)" oninput="previewImageUrl('m')" />
+          <div id="m-img-preview" style="margin-top:8px;display:none;width:100%;height:140px;border-radius:8px;overflow:hidden;border:0.5px solid var(--border)">
+            <img id="m-img-preview-img" style="width:100%;height:100%;object-fit:cover" alt="preview" />
+          </div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Cleaning cost (£)</label><input id="m-clean" type="number" placeholder="16" /></div>
+        <div class="form-group"><label>Shipping out (£)</label><input id="m-ship-out" type="number" placeholder="5.50" /></div>
+        <div class="form-group"><label>Shipping return (£)</label><input id="m-ship-ret" type="number" placeholder="5.50" /></div>
+        <div class="form-group"><label>Packaging (£)</label><input id="m-pack" type="number" placeholder="1.50" /></div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px"><label>Notes</label><textarea id="m-notes" placeholder="Any notes..."></textarea></div>
+      <button class="btn-add" onclick="addManual()">Add to wardrobe</button>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="launch-card" id="launch-card" style="display:none">
+    <div class="lc-left">
+      <div class="lc-kicker">Your collection</div>
+      <div class="lc-title"><span id="lc-have">0</span> dresses · <span id="lc-rentals">0</span> rentals logged</div>
+      <div class="lc-bar"><div class="lc-fill" id="lc-fill"></div></div>
+      <div class="lc-note" id="lc-note"></div>
+    </div>
+  </div>
+
+  <div class="gaps-card" id="gaps-card" style="display:none"></div>
+
+  <div class="offer-banner" id="offer-banner" style="display:none" onclick="setFilter('offer');document.getElementById('toolbar').scrollIntoView({behavior:'smooth'})">
+    <span class="ob-tag">%</span>
+    <span id="offer-banner-text"></span>
+    <span class="ob-go">See offers →</span>
+  </div>
+
+  <div class="summary-row" id="summary-row" style="display:none">
+    <div class="sum-card"><div class="sum-lbl">Invested</div><div class="sum-val" id="s-invest">£0</div><div class="sum-note">what you paid for purchased dresses</div></div>
+    <div class="sum-card"><div class="sum-lbl">Earned so far</div><div class="sum-val green" id="s-earned">£0</div><div class="sum-note" id="s-earned-note">after cleaning, postage and fees</div></div>
+    <div class="sum-card"><div class="sum-lbl">Rentals logged</div><div class="sum-val" id="s-rentals">0</div><div class="sum-note" id="s-rentals-note">no rentals yet</div></div>
+    <div class="sum-card"><div class="sum-lbl">Projected profit / yr</div><div class="sum-val green" id="s-gross">£0</div><div class="sum-note" id="s-gross-note">purchased dresses</div></div>
+    <div class="sum-card"><div class="sum-lbl">Shortlist</div><div class="sum-val amber" id="s-consider">0</div><div class="sum-note" id="s-best">still considering</div></div>
+  </div>
+
+  <!-- COMPARE BAR -->
+  <div class="compare-bar hidden" id="compare-bar">
+    <span id="compare-count">0 dresses selected</span>
+    <div style="display:flex;gap:8px">
+      <button class="btn-compare-clear" onclick="clearCompare()">Clear</button>
+      <button class="btn-compare" onclick="showComparison()">Compare →</button>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar" id="toolbar" style="display:none">
+    <div class="search"><input id="search-input" type="search" placeholder="Search name, brand or colour" oninput="render()" /></div>
+    <div class="seg" id="status-seg"></div>
+    <select class="sort-select" id="cat-select" onchange="render()">
+      <option value="all">All categories</option>
+      <option value="Evening dresses">Evening</option>
+      <option value="Bridal">Bridal</option>
+      <option value="Bridesmaids">Bridesmaids</option>
+      <option value="Other">Other</option>
+    </select>
+    <select class="sort-select" id="size-select" onchange="render()"><option value="all">All sizes</option></select>
+    <select class="sort-select" id="sort-select" onchange="render()">
+      <option value="roi">Best investment</option>
+      <option value="profit">Highest profit/wear</option>
+      <option value="be">Fastest break-even</option>
+      <option value="price">Price: high to low</option>
+      <option value="added">Recently added</option>
+      <option value="name">Name A–Z</option>
+      <option value="offer">Biggest discount</option>
+      <option value="earned">Most paid back</option>
+    </select>
+    <div class="seg" id="view-seg">
+      <button data-view="grid" onclick="setView('grid')" title="Grid view">▦</button>
+      <button data-view="list" onclick="setView('list')" title="List view">☰</button>
+    </div>
+  </div>
+  <div class="result-line" id="result-line"></div>
+
+  <!-- DRESS GRID -->
+  <div class="dress-grid" id="dress-grid"></div>
+  <div class="empty" id="empty-state" style="display:none">
+    <div class="empty-icon">On Occasion</div>
+    <div class="empty-title">Your wardrobe is empty</div>
+    <div class="empty-sub">Click “+ Add dress” to add your first one.</div>
+  </div>
+
+</main>
+<footer class="site-foot"><em>Wear more. Waste less.</em><br>On Occasion · Wardrobe Tracker</footer>
+</div>
+
+<!-- INDIVIDUAL DRESS VIEW -->
+<div class="dress-view-overlay" id="dress-view-overlay" style="display:none" onclick="if(event.target===this)closeDressView()">
+  <div class="dress-view" id="dress-view">
+    <div class="dv-img" id="dv-img">
+      <button class="dv-close" onclick="closeDressView()">✕</button>
+      <div class="dv-nav">
+        <button class="dv-arrow" onclick="navDress(-1)">‹</button>
+        <button class="dv-arrow" onclick="navDress(1)">›</button>
+      </div>
+      <div class="dv-counter" id="dv-counter"></div>
+    </div>
+    <div class="dv-content" id="dv-content"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Edit dress</div>
+    <div class="form-grid" id="edit-fields"></div>
+    <div class="modal-actions">
+      <button class="btn-add" onclick="saveEdit()">Save changes</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC SETTINGS MODAL -->
+<div class="modal-overlay" id="sync-modal" style="display:none" onclick="if(event.target===this)closeSyncModal()">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-title">Google Sheets Sync</div>
+    <p style="font-size:.82rem;color:var(--stone);line-height:1.7;margin-bottom:1rem">When connected, your Google Sheet is the master copy. The tracker loads from it every time it opens, on any browser or device, and every add, edit or delete is saved to it straight away.</p>
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Apps Script Web App URL</label>
+      <input id="sync-url-input" type="url" placeholder="https://script.google.com/macros/s/..." style="width:100%;padding:8px 11px;border:0.5px solid var(--border-md);border-radius:7px;font-size:.875rem;font-family:'DM Sans',sans-serif;background:var(--cream)" />
+    </div>
+    <div style="background:var(--stone-lt);border-radius:8px;padding:.875rem 1rem;font-size:.78rem;color:var(--stone);line-height:1.7;margin-bottom:1rem">
+      <strong style="color:var(--ink);display:block;margin-bottom:4px">How to get your URL:</strong>
+      1. Open your Google Sheet → Extensions → Apps Script<br>
+      2. Replace the code with OnOccasion_SyncScript.gs and save<br>
+      3. Click Deploy → New deployment → Web App (or Manage deployments → edit → New version)<br>
+      4. Set "Who has access" to Anyone → Deploy<br>
+      5. Copy the Web App URL and paste it above
+    </div>
+    <div id="sync-status" style="display:none;margin-bottom:1rem;padding:8px 12px;border-radius:7px;font-size:.8rem"></div>
+    <div class="modal-actions">
+      <button class="btn-add" onclick="saveSyncUrl()">Save & test connection</button>
+      <button class="btn-cancel" id="reload-btn" onclick="reloadFromSheet()" style="display:none">Reload from sheet</button>
+      <button class="btn-cancel" onclick="closeSyncModal()">Cancel</button>
+      <button class="btn-cancel" id="disconnect-btn" onclick="clearSyncUrl()" style="color:var(--red);display:none">Disconnect</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARE MODAL -->
+<div class="modal-overlay" id="compare-modal" style="display:none" onclick="if(event.target===this)closeCompareModal()">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-title">Dress comparison</div>
+    <div id="compare-content"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeCompareModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TXFEE_PCT = 0.025;
+const TXFEE_FIXED = 0.20;
+const RENTALS_PER_YEAR = 10;
+
+// Migrate from old key if exists
+const OLD_KEY = 'oo-dresses';
+const NEW_KEY = 'oo-dresses-v2';
+
+// Your Apps Script web app URL (ends in /exec). Setting it here means every browser
+// and device connects to the sheet automatically, with nothing to paste.
+const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwNLRqb4rETA5KA0imlWLahKRuGOP21Zn_RGXTzlD9VQQDJ13d8CZvG7LwZ5iYfPclU/exec';
+
+const SEED_DATA = [{"name":"Black Sequin Jumpsuit","brand":"Preloved","category":"Evening dresses","retailPrice":99,"colour":"","fabric":"","sizes":"","description":"","url":"https://preloved.neverfullydressed.com/stock-product-view/14934582493570","image":"https://cdn.shopify.com/s/files/1/1993/8771/files/never-fully-dressed-sequin-jumpsuit-1.jpg?v=1758708923","rentalPrice":70,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mq5eb8u8m2thxk7m8rk","status":"considering"},{"name":"RETROFÊTE Gown","brand":"Theoutnet","category":"Evening dresses","retailPrice":107,"colour":"","fabric":"","sizes":"","description":"","url":"https://www.theoutnet.com/en-gb/shop/product/retrofete/dresses/gowns/carly-cutout-shirred-metallic-jersey-gown/1647597294244288","image":"","rentalPrice":80,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mq5d1wgoeguzvo8fgw7","status":"considering"},{"name":"Gathered Mousseline Mini","brand":"Maje / Theoutnet","category":"Evening dresses","retailPrice":37,"colour":"","fabric":"","sizes":"","description":"","url":"https://www.theoutnet.com/en-gb/shop/product/maje/dresses/mini-dresses/gathered-mousseline-mini-dress/1647597306278198","image":"","rentalPrice":40,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzlo91od91qv1ch2b","status":"considering"},{"name":"Cold Shoulder Floral Mini","brand":"Marchesa Notte","category":"Evening dresses","retailPrice":93,"colour":"","fabric":"","sizes":"","description":"","url":"https://www.theoutnet.com/en-gb/shop/product/marchesa-notte/dresses/mini-dresses/cold-shoulder-floral-appliqued-satin-twill-mini-dress/46376663162939903","image":"","rentalPrice":75,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzljs5cct2ob252vp","status":"considering"},{"name":"Selestia Mini Dress Ivory","brand":"Aje","category":"Evening dresses","retailPrice":200,"colour":"Ivory","fabric":"","sizes":"","description":"","url":"https://ajeworld.com/en-uk/collections/sale-dresses/products/selestia-mini-dress-ivory","image":"https://ajeworld.com/cdn/shop/files/26RE5016_IVRY_6.jpg?v=1759273962&width=3500","rentalPrice":90,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzl8tjgj92kokl1f3","status":"considering"},{"name":"Lucienne Pleated Sequin Corset Maxi","brand":"Lavish Alice","category":"Evening dresses","retailPrice":198,"colour":"Brown","fabric":"","sizes":"","description":"","url":"https://lavishalice.com/products/lucienne-pleated-sequin-hourglass-corset-maxi-dress-in-brown","image":"https://media.thereformation.com/image/upload/f_auto,q_auto:eco,dpr_2.0/w_500/PRD-SFCC/1319773/MOLE/1319773.1.MOLE","rentalPrice":80,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzl6syuw3wc7cmi2iq","status":"considering"},{"name":"Dress Willow Vert","brand":"Ba-sh","category":"Evening dresses","retailPrice":256,"colour":"Green","fabric":"","sizes":"","description":"","url":"https://ba-sh.com/uk/p/dress-willow-vert-3667436026560.html","image":"https://ba-sh.com/dw/image/v2/BBTP_PRD/on/demandware.static/-/Sites-master-bash/default/dw83d306c0/allImages/26SS/1E26WILL_VERT_1.jpg?sw=870&sh=1389&sm=fit&strip=false","rentalPrice":120,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzkzibscwag2rpffh","status":"considering"},{"name":"Bianca White Cut Out Lace Mini","brand":"House of CB","category":"Evening dresses","retailPrice":229,"colour":"White","fabric":"","sizes":"","description":"","url":"https://app.houseofcb.com/bianca-white-cut-out-lace-long-sleeve-mini-dress","image":"https://dsh6y5eym1jrl.cloudfront.net/_next/image?url=https%3A%2F%2Fd166chel5lrjm5.cloudfront.net%2Fimages%2Fdetailed%2F121%2Fmain-house-of-cb-bianca-white-cut-out-lace-long-sleeve-mini-dress-front-view-1-crop.jpg&w=3840&q=100","rentalPrice":80,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzkn8s3fuxt9lswuob","status":"considering"},{"name":"The OG Mango Bandage Mini","brand":"House of CB","category":"Evening dresses","retailPrice":159,"colour":"Mango","fabric":"","sizes":"","description":"","url":"https://app.houseofcb.com/the-og-mango-scoop-neck-bandage-mini-dress","image":"https://dsh6y5eym1jrl.cloudfront.net/_next/image?url=https%3A%2F%2Fd166chel5lrjm5.cloudfront.net%2Fimages%2Fdetailed%2F122%2Fhouse-of-cb-the-og-mango-scoop-neck-bandage-mini-dress-lookbook-1.jpg&w=3840&q=100","rentalPrice":65,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzklglp5ioxj4i71gj","status":"considering"},{"name":"Waterfall Dress Blue","brand":"Georgia Hardinge","category":"Evening dresses","retailPrice":99,"colour":"Blue","fabric":"","sizes":"","description":"","url":"https://www.georgiahardinge.co.uk/products/waterfall-dress-copy?variant=55390049993078","image":"https://www.georgiahardinge.co.uk/cdn/shop/files/waterfallmidiblue.png?crop=center&height=2000&v=1742225558&width=1500","rentalPrice":65,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzjy31q8oz8ir8ic1l","status":"considering"},{"name":"Reflective Dress Gold","brand":"Georgia Hardinge","category":"Evening dresses","retailPrice":225,"colour":"Gold","fabric":"","sizes":"","description":"","url":"https://www.georgiahardinge.co.uk/products/reflective-dress-2","image":"https://www.georgiahardinge.co.uk/cdn/shop/files/WEBREFLECTIVEGOLD.png?crop=center&height=2000&v=1704726817&width=1500","rentalPrice":100,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzjvb1lmjuwtw6eod","status":"considering"},{"name":"Kasir Dress White","brand":"Khanums","category":"Evening dresses","retailPrice":290,"colour":"White","fabric":"","sizes":"","description":"","url":"https://khanums.co/collections/shop-all/products/kasir-dress-white","image":"https://khanums.co/cdn/shop/files/Kasir_Dress_White_01.jpg?v=1775643326&width=5000","rentalPrice":100,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzjp3qbzcen4gt80gn","status":"considering"},{"name":"Button Kiki Dress Black","brand":"Never Fully Dressed","category":"Evening dresses","retailPrice":69,"colour":"Black","fabric":"","sizes":"","description":"","url":"https://preloved.neverfullydressed.com/stock-product-view/14966634217858","image":"https://cdn.shopify.com/s/files/1/1993/8771/files/nfd-kiki-dress-19.jpg?v=1761229353","rentalPrice":55,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzjjdvasmcnw85ffhe","status":"considering"},{"name":"Nobody's Child Alice Midi","brand":"Flannels","category":"Evening dresses","retailPrice":110,"colour":"","fabric":"","sizes":"","description":"","url":"https://www.flannels.com/nobodys-child-nc-alice-midi-dress-654053#colcode=65405301","image":"https://cdn.media.amplience.net/i/frasersdev/65405301_o_a1?v=20260115133127?fmt=auto&upscale=true&w=3840&h=3840&sm=scaleFit&$h-ttl$","rentalPrice":50,"cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"id":"mpzj9n7fvxhlynzrw8f","status":"considering"},{"id":"mpzczjsfj76h6u201y","name":"Reiss Mini Black","brand":"Reiss","category":"Evening dresses","retailPrice":68,"rentalPrice":60,"sizes":"10","colour":"Black","fabric":"","cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"notes":"","url":"https://www.reiss.com/style/su792038/w77812","image":"https://cdn.platform.next/common/items/default/default/itemimages/3_4Ratio/product/lge/W77812s.jpg?im=Resize,width=750","status":"considering"},{"id":"mpzcnquik5t03qkd0nn","name":"Opi Atelier Satin Sheer Maxi Green","brand":"Reiss","category":"Evening dresses","retailPrice":228,"rentalPrice":90,"sizes":"10","colour":"Green","fabric":"","cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"notes":"","url":"https://www.reiss.com/style/su801764/h76926","image":"https://cdn.platform.next/common/items/default/default/itemimages/3_4Ratio/product/lge/H76926s4.jpg?im=Resize,width=750","status":"considering"},{"id":"mpzckd8knwpzekmrxx","name":"Florea Romantic Floral Halter Maxi","brand":"Olvia Rose","category":"Evening dresses","retailPrice":44.95,"rentalPrice":50,"sizes":"","colour":"","fabric":"","cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"notes":"","url":"https://olviarose.com/products/florea-romantic-floral-halter-silhouette-maxi-dress","image":"https://olviarose.com/cdn/shop/files/Florea_Romanticfloralhaltersilhouette_Maxidress_1.png?v=1776656060&width=1000","status":"considering"},{"id":"mpzciludygkio2hjft","name":"Lavirea Sculpted Pleats One Shoulder Midi","brand":"Olvia Rose","category":"Evening dresses","retailPrice":59.95,"rentalPrice":40,"sizes":"","colour":"","fabric":"","cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"notes":"","url":"https://olviarose.com/products/lavirea-sculpted-pleats-one-shoulder-midi-dress","image":"https://olviarose.com/cdn/shop/files/Lavirea_Sculptedpleats_One-shouldermididress_1.png?v=1768612851&width=1000","status":"considering"},{"id":"mpveol49vy7gnopw63c","name":"Kushmita Dress Blue","brand":"Khanums","category":"Evening dresses","retailPrice":100,"rentalPrice":50,"sizes":"","colour":"Blue","fabric":"","cleaning":16,"shipOut":5.5,"shipRet":5.5,"packaging":1.5,"notes":"","url":"https://khanums.co/collections/last-chance/products/kushmita-dress-blue","image":"","status":"considering"}];
+
+function loadDresses() {
+  // Migrate from old key
+  const oldData = localStorage.getItem(OLD_KEY);
+  const newData = localStorage.getItem(NEW_KEY);
+  if (newData) return JSON.parse(newData);
+  if (oldData) {
+    const migrated = JSON.parse(oldData).map(d => ({...d, status: d.status || 'considering'}));
+    localStorage.setItem(NEW_KEY, JSON.stringify(migrated));
+    return migrated;
+  }
+  // First load. If the sheet is connected, start empty and let the sheet fill it in,
+  // rather than showing the old built-in sample dresses.
+  if (localStorage.getItem('oo-sync-url') || DEFAULT_SYNC_URL) return [];
+  localStorage.setItem(NEW_KEY, JSON.stringify(SEED_DATA));
+  return SEED_DATA;
+}
+
+let dresses = loadDresses();
+let filter = 'all';
+let comparing = new Set();
+let editingId = null;
+let pendingDress = null;
+let viewIndex = -1;
+
+function save() { try { localStorage.setItem(NEW_KEY, JSON.stringify(dresses)); } catch(e){} }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+const f = n => '£' + Math.round(Math.abs(n)).toLocaleString();
+const fd = n => (n < 0 ? '−' : '') + '£' + Math.abs(n).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function calcAnalysis(d) {
+  const rental = parseFloat(d.rentalPrice) || 0;
+  const purchase = parseFloat(d.retailPrice) || 0;
+  const cleaning = parseFloat(d.cleaning) || 16;
+  const shipOut = parseFloat(d.shipOut) || 5.50;
+  const shipRet = parseFloat(d.shipRet) || 5.50;
+  const packaging = parseFloat(d.packaging) || 1.50;
+  const txFee = rental * TXFEE_PCT + TXFEE_FIXED;
+  const totalCost = cleaning + shipOut + shipRet + packaging + txFee;
+  const netProfit = rental - totalCost;
+  const breakEven = purchase > 0 && netProfit > 0 ? purchase / netProfit : null;
+  const annualGross = netProfit * RENTALS_PER_YEAR;
+  const roi = purchase > 0 ? (annualGross / purchase * 100) : 0;
+  return { rental, purchase, cleaning, shipOut, shipRet, packaging, txFee: parseFloat(txFee.toFixed(2)), totalCost: parseFloat(totalCost.toFixed(2)), netProfit: parseFloat(netProfit.toFixed(2)), breakEven, annualGross: parseFloat(annualGross.toFixed(2)), roi: parseFloat(roi.toFixed(1)) };
+}
+
+function scoreSignal(a) {
+  // Green: ROI > 100% AND break-even <= 4
+  // Amber: ROI > 50% OR break-even <= 7
+  // Red: everything else
+  if (a.roi >= 100 && a.breakEven && a.breakEven <= 4) return 'green';
+  if (a.roi >= 50 || (a.breakEven && a.breakEven <= 7)) return 'amber';
+  return 'red';
+}
+
+function scoreLabel(signal) {
+  if (signal === 'green') return '✓';
+  if (signal === 'amber') return '~';
+  return '✕';
+}
+
+function scoreTip(signal, a) {
+  if (signal === 'green') return `Strong buy — ${a.breakEven ? a.breakEven.toFixed(1) + ' rentals to break even' : ''}, ${a.roi.toFixed(0)}% ROI`;
+  if (signal === 'amber') return `Worth considering — ${a.roi.toFixed(0)}% ROI`;
+  return `Risky — low ROI (${a.roi.toFixed(0)}%)`;
+}
+
+function beBarColor(be) {
+  if (!be) return 'var(--stone)';
+  if (be <= 3) return 'var(--green)';
+  if (be <= 7) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function beBarWidth(be) {
+  if (!be) return 0;
+  return Math.min(100, (1 / be) * 100 * 3);
+}
+
+function statusLabel(s) {
+  if (s === 'purchased') return 'Purchased';
+  if (s === 'passed') return 'Passed';
+  return 'Considering';
+}
+
+// ── BRAND ──
+// To use your logo image, set LOGO_SRC to an image URL or a data: URI.
+const LOGO_SRC = '';
+function renderBrand() {
+  const el = document.getElementById('brand-mark');
+  if (!el) return;
+  el.innerHTML = LOGO_SRC
+    ? `<img class="brand-logo" src="${LOGO_SRC}" alt="On Occasion" />`
+    : `<span class="brand-word">On Occasion</span>`;
+}
+
+// ── RENTALS LOG ──
+const RENTALS_KEY = 'oo-rentals-v1';
+let rentals = (() => { try { return JSON.parse(localStorage.getItem(RENTALS_KEY)) || []; } catch(e) { return []; } })();
+function saveRentals() { try { localStorage.setItem(RENTALS_KEY, JSON.stringify(rentals)); } catch(e) {} }
+function rentalsFor(id) { return rentals.filter(r => r.dressId === id).sort((a,b) => String(b.date).localeCompare(String(a.date))); }
+function rentalNet(d, r) { return calcAnalysis({ ...d, rentalPrice: +r.price || 0 }).netProfit; }
+function dressEarnings(d) {
+  const rs = rentalsFor(d.id);
+  const net = rs.reduce((s, r) => s + rentalNet(d, r), 0);
+  const gross = rs.reduce((s, r) => s + (+r.price || 0), 0);
+  const cost = +d.retailPrice || 0;
+  return { count: rs.length, gross, net, pct: cost ? net / cost * 100 : 0 };
+}
+function todayISO() { const t = new Date(); return new Date(t.getTime() - t.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function refreshOpenView(dressId) {
+  if (document.getElementById('dress-view-overlay').style.display === 'none') return;
+  const d = dresses.find(x => x.id === dressId); if (!d) return;
+  const sorted = getSorted();
+  const list = sorted.some(x => x.id === dressId) ? sorted : [d];
+  viewIndex = list.findIndex(x => x.id === dressId);
+  renderDressView(d, list);
+}
+function addRental(dressId) {
+  const d = dresses.find(x => x.id === dressId); if (!d) return;
+  const date = document.getElementById('rl-date').value || todayISO();
+  const price = parseFloat(document.getElementById('rl-price').value);
+  if (!(price >= 0)) { alert('Please enter what the customer paid.'); return; }
+  const r = { id: uid(), dressId, dressName: d.name || '', date, price, notes: document.getElementById('rl-notes').value.trim(), addedAt: new Date().toISOString() };
+  rentals.push(r); saveRentals();
+  queueOp({ action: 'rentalUpsert', rental: r });
+  render(); refreshOpenView(dressId);
+}
+function deleteRental(id) {
+  const r = rentals.find(x => x.id === id); if (!r) return;
+  if (!confirm('Remove this rental?')) return;
+  rentals = rentals.filter(x => x.id !== id); saveRentals();
+  queueOp({ action: 'rentalDelete', id });
+  render(); refreshOpenView(r.dressId);
+}
+function renderRentalSection(d) {
+  if (d.status !== 'purchased') return '';
+  const e = dressEarnings(d);
+  const rows = rentalsFor(d.id).map(r => `<div class="rl-row">
+      <span>${new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}</span>
+      <span class="rl-notes">${esc(r.notes || '')}</span>
+      <span class="num">${fd(+r.price || 0)}</span>
+      <button class="rl-del" onclick="deleteRental('${r.id}')" title="Remove">✕</button>
+    </div>`).join('');
+  return `<div>
+    <div class="dv-section-title">Rentals</div>
+    <div class="rl-summary">${e.count ? `<strong>${e.count} rental${e.count>1?'s':''}</strong> · ${f(e.net)} earned after costs · <strong>${Math.round(e.pct)}% paid back</strong>` : 'No rentals logged yet.'}</div>
+    <div class="rl-bar"><div style="width:${Math.min(100, Math.max(0, e.pct))}%"></div></div>
+    ${rows ? `<div class="rl-list">${rows}</div>` : ''}
+    <div class="rl-add">
+      <input id="rl-date" type="date" value="${todayISO()}" />
+      <input id="rl-price" type="number" step="0.01" value="${+d.rentalPrice || ''}" title="What the customer paid (£)" />
+      <input id="rl-notes" type="text" placeholder="Notes (optional)" />
+      <button class="dv-action-btn primary" onclick="addRental('${d.id}')">Log rental</button>
+    </div>
+  </div>`;
+}
+
+// ── COLLECTION GAPS (purchased dresses) ──
+const CORE_SIZES = ['6','8','10','12','14','16','18'];
+const COLOUR_FAMILIES = [
+  ['Black', /black|noir|onyx|jet/],
+  ['White & cream', /white|ivory|cream|off.?white|ecru/],
+  ['Neutrals', /beige|nude|camel|taupe|stone|grey|gray|brown|chocolate|carob|mocha|tan/],
+  ['Metallic', /gold|silver|bronze|metallic|champagne/],
+  ['Pink', /pink|blush|rose|fuchsia|magenta/],
+  ['Red', /red|scarlet|burgundy|wine|cherry/],
+  ['Blue', /blue|navy|cobalt|teal|aqua/],
+  ['Green', /green|olive|sage|emerald|vert|lime|mint/],
+  ['Yellow & orange', /yellow|orange|mango|citrus|lemon|mustard/],
+  ['Purple', /purple|plum|lilac|lavender|violet/],
+];
+const PRICE_BANDS = [['Under £60', 0, 60], ['£60–89', 60, 90], ['£90–119', 90, 120], ['£120+', 120, Infinity]];
+function colourFamily(d) {
+  const t = String(d.colour || '').toLowerCase() || String(d.name || '').toLowerCase();
+  const hit = COLOUR_FAMILIES.find(([, re]) => re.test(t));
+  return hit ? hit[0] : null;
+}
+function renderCollection(owned) {
+  const card = document.getElementById('launch-card');
+  const gaps = document.getElementById('gaps-card');
+  if (!owned.length) { card.style.display = 'none'; gaps.style.display = 'none'; return; }
+  card.style.display = 'flex';
+  const ownedIds = new Set(owned.map(d => d.id));
+  const ownedRentals = rentals.filter(r => ownedIds.has(r.dressId));
+  const invest = owned.reduce((s, d) => s + (+d.retailPrice || 0), 0);
+  const earned = owned.reduce((s, d) => s + dressEarnings(d).net, 0);
+  const pct = invest ? earned / invest * 100 : 0;
+  document.getElementById('lc-have').textContent = owned.length;
+  document.getElementById('lc-rentals').textContent = ownedRentals.length;
+  document.getElementById('lc-fill').style.width = Math.min(100, Math.max(0, pct)) + '%';
+  document.getElementById('lc-note').textContent = ownedRentals.length
+    ? `${f(earned)} earned of ${f(invest)} invested · ${Math.round(pct)}% paid back`
+    : `${f(invest)} invested · log rentals on each dress to see it pay back`;
+
+  // sizes
+  const sizeCount = {}; let noSize = 0;
+  owned.forEach(d => { const ss = parseSizes(d.sizes); if (!ss.length) noSize++; ss.forEach(s => sizeCount[s] = (sizeCount[s]||0) + 1); });
+  const extraSizes = Object.keys(sizeCount).filter(s => !CORE_SIZES.includes(s));
+  const sizeChips = [...CORE_SIZES, ...extraSizes].map(s => `<span class="gchip ${sizeCount[s] ? '' : 'empty'}">${esc(s)}<b>${sizeCount[s]||0}</b></span>`).join('');
+  // colours
+  const colCount = {}; let noColour = 0;
+  owned.forEach(d => { const c = colourFamily(d); if (c) colCount[c] = (colCount[c]||0) + 1; else noColour++; });
+  const colChips = COLOUR_FAMILIES.map(([n]) => `<span class="gchip ${colCount[n] ? '' : 'empty'}">${n}<b>${colCount[n]||0}</b></span>`).join('');
+  // rental price
+  const bandCount = PRICE_BANDS.map(([, lo, hi]) => owned.filter(d => { const p = +d.rentalPrice || 0; return p >= lo && p < hi; }).length);
+  const bandChips = PRICE_BANDS.map(([n], i) => `<span class="gchip ${bandCount[i] ? '' : 'empty'}">${n}<b>${bandCount[i]}</b></span>`).join('');
+  // categories
+  const cats = ['Evening dresses','Bridal','Bridesmaids','Other'];
+  const catCount = cats.map(c => owned.filter(d => (d.category||'Evening dresses') === c).length);
+  const catChips = cats.map((c, i) => `<span class="gchip ${catCount[i] ? '' : 'empty'}">${c === 'Evening dresses' ? 'Evening' : c}<b>${catCount[i]}</b></span>`).join('');
+
+  // suggestions
+  const tips = [];
+  if (noSize) tips.push(`${noSize} of your ${owned.length} dresses ${noSize>1?'have':'has'} no size added yet, so size gaps are a best guess until you fill them in.`);
+  const missingCore = ['8','10','12','14','16'].filter(s => !sizeCount[s]);
+  if (owned.length - noSize > 0 && missingCore.length) tips.push(`No dresses in size ${missingCore.join(', ').replace(/, ([^,]*)$/, ' or $1')} yet.`);
+  const topCol = Object.entries(colCount).sort((a,b) => b[1]-a[1])[0];
+  if (topCol && owned.length >= 4 && topCol[1] / owned.length > 0.4) tips.push(`${topCol[1]} of ${owned.length} dresses are ${topCol[0].toLowerCase()}. Something in a different colour would widen the choice.`);
+  const missingCols = ['Pink','Blue','Green','Red','Metallic'].filter(c => !colCount[c]);
+  if (missingCols.length && owned.length >= 3) tips.push(`No ${missingCols.slice(0,3).join(', ').replace(/, ([^,]*)$/, ' or $1').toLowerCase()} dresses yet.`);
+  const emptyBands = PRICE_BANDS.filter((_, i) => !bandCount[i]).map(([n]) => n);
+  if (emptyBands.length && emptyBands.length < PRICE_BANDS.length) tips.push(`Nothing to rent at ${emptyBands.join(' or ')}.`);
+
+  gaps.style.display = 'block';
+  gaps.innerHTML = `
+    <div class="gaps-head"><div class="gaps-title">Collection gaps</div><div class="gaps-sub">Based on your ${owned.length} purchased dresses</div></div>
+    <div class="gaps-grid">
+      <div><div class="gaps-lbl">Sizes${noSize ? ` <em>· ${noSize} not added</em>` : ''}</div><div class="gchips">${sizeChips}</div></div>
+      <div><div class="gaps-lbl">Colours${noColour ? ` <em>· ${noColour} not set</em>` : ''}</div><div class="gchips">${colChips}</div></div>
+      <div><div class="gaps-lbl">Rental price</div><div class="gchips">${bandChips}</div></div>
+      <div><div class="gaps-lbl">Category</div><div class="gchips">${catChips}</div></div>
+    </div>
+    ${tips.length ? `<ul class="gaps-tips">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`;
+}
+
+// ── VIEW STATE ──
+let view = localStorage.getItem('oo-view') || 'grid';
+function setView(v) { view = v; localStorage.setItem('oo-view', v); render(); }
+function toggleAddPanel() {
+  const el = document.getElementById('add-section');
+  el.classList.toggle('open');
+  if (el.classList.contains('open')) { el.scrollIntoView({behavior:'smooth', block:'start'}); document.getElementById('url-input')?.focus(); }
+}
+
+function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Sizes field is free text ("8, 10", "8-12", "10"). Turn it into a list of sizes.
+function parseSizes(str) {
+  const out = new Set();
+  String(str || '').toUpperCase().split(/[,\/;]|\s+/).forEach(tok => {
+    tok = tok.trim(); if (!tok) return;
+    const m = tok.match(/^(\d{1,2})\s*[–-]\s*(\d{1,2})$/);
+    if (m) { for (let n = +m[1]; n <= +m[2]; n += 2) out.add(String(n)); return; }
+    out.add(tok.replace(/^UK/, ''));
+  });
+  return [...out].filter(Boolean);
+}
+
+function renderCard(d) {
+  const a = calcAnalysis(d);
+  const signal = scoreSignal(a);
+  const status = d.status || 'considering';
+  const sizes = parseSizes(d.sizes);
+  return `
+  <div class="dress-card" id="card-${d.id}" onclick="openDressView('${d.id}',event)">
+    <div class="dc-img">
+      ${d.image
+        ? `<img src="${esc(d.image)}" alt="${esc(d.name||'Dress')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.querySelector('.dc-img-placeholder')||this.insertAdjacentHTML('afterend','<div class=\\'dc-img-placeholder\\'>OO</div>');this.remove()" />`
+        : `<div class="dc-img-placeholder">OO</div>`}
+      <div class="dc-status-badge status-${status}">${statusLabel(status)}</div>
+      ${(+d.offerPct||0) > 0 ? `<div class="dc-offer">${d.offerPct}% off</div>` : ''}
+      <div class="dc-score score-${signal}" title="${scoreTip(signal,a)}">${scoreLabel(signal)}</div>
+    </div>
+    <div class="dc-body">
+      <div class="dc-top">
+        <div>
+          <div class="dc-name">${esc(d.name||'Unnamed dress')}</div>
+          <div class="dc-brand">${esc(d.brand||'')}${d.colour ? ' · ' + esc(d.colour) : ''}</div>
+          <div class="dc-size ${sizes.length ? '' : 'missing'}">${sizes.length ? 'Size ' + sizes.join(', ') : 'Size not added'}</div>
+        </div>
+        <div class="dc-actions">
+          <button class="dc-btn" onclick="editDress('${d.id}')" title="Edit">✎</button>
+          <button class="dc-btn del" onclick="deleteDress('${d.id}')" title="Delete">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="dc-metrics-strip">
+      <div class="dm-s"><div class="dm-s-lbl">Retail</div><div class="dm-s-val">${f(a.purchase)}</div></div>
+      <div class="dm-s"><div class="dm-s-lbl">Rental</div><div class="dm-s-val">${f(a.rental)}</div></div>
+      <div class="dm-s"><div class="dm-s-lbl">Net/wear</div><div class="dm-s-val ${a.netProfit>0?'green':'red'}">${fd(a.netProfit)}</div></div>
+      <div class="dm-s"><div class="dm-s-lbl">ROI</div><div class="dm-s-val ${a.roi>=100?'green':a.roi>=50?'amber':'red'}">${a.roi.toFixed(0)}%</div></div>
+    </div>
+    <div class="dc-footer">
+      ${d.url ? `<a href="${esc(d.url)}" target="_blank" onclick="event.stopPropagation()">View listing →</a>` : '<span></span>'}
+      <span style="color:var(--stone);font-size:.7rem">${status === 'purchased' && dressEarnings(d).count ? (() => { const e = dressEarnings(d); return `${e.count} rental${e.count>1?'s':''} · <b style="color:var(--green)">${Math.round(e.pct)}% paid back</b>`; })() : (a.breakEven ? a.breakEven.toFixed(1)+' rentals to break even' : '')}</span>
+    </div>
+  </div>`;
+}
+
+function renderRow(d) {
+  const a = calcAnalysis(d);
+  const signal = scoreSignal(a);
+  const status = d.status || 'considering';
+  const sizes = parseSizes(d.sizes);
+  const opts = ['considering','purchased','passed'].map(s => `<option value="${s}" ${s===status?'selected':''}>${statusLabel(s)}</option>`).join('');
+  return `<tr onclick="openDressView('${d.id}',event)">
+    <td>${d.image ? `<img class="dt-thumb" src="${esc(d.image)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<div class=\\'dt-thumb ph\\'>OO</div>'" />` : `<div class="dt-thumb ph">OO</div>`}</td>
+    <td><div class="dt-name">${esc(d.name||'Unnamed dress')}${(+d.offerPct||0) > 0 ? ` <span class="dt-offer">${d.offerPct}% off</span>` : ''}</div><div class="dt-brand">${esc(d.brand||'')}</div></td>
+    <td><select class="dt-status dc-btn-like" onclick="event.stopPropagation()" onchange="setStatus('${d.id}',this.value)">${opts}</select></td>
+    <td class="hide-sm" style="color:${sizes.length?'inherit':'var(--amber)'}">${sizes.length ? sizes.join(', ') : '—'}</td>
+    <td class="num hide-sm">${f(a.purchase)}</td>
+    <td class="num">${f(a.rental)}</td>
+    <td class="num hide-sm" style="color:${a.netProfit>0?'var(--green)':'var(--red)'}">${fd(a.netProfit)}</td>
+    <td class="num hide-sm">${a.breakEven ? a.breakEven.toFixed(1) : '—'}</td>
+    <td class="num hide-sm">${status === 'purchased' ? (() => { const e = dressEarnings(d); return e.count ? `${e.count} · ${Math.round(e.pct)}%` : '0'; })() : ''}</td>
+    <td class="num"><span class="sig ${signal}"></span>${a.roi.toFixed(0)}%</td>
+  </tr>`;
+}
+
+function matchesSearch(d, q) {
+  if (!q) return true;
+  return [d.name, d.brand, d.colour, d.notes, d.category].join(' ').toLowerCase().includes(q);
+}
+
+function getSorted() {
+  const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const cat = document.getElementById('cat-select')?.value || 'all';
+  const size = document.getElementById('size-select')?.value || 'all';
+  let list = dresses.filter(d => matchesSearch(d, q));
+  if (filter === 'offer') list = list.filter(d => (+d.offerPct||0) > 0);
+  else if (filter !== 'all') list = list.filter(d => (d.status||'considering') === filter);
+  if (cat !== 'all') list = list.filter(d => (d.category||'Evening dresses') === cat);
+  if (size === 'none') list = list.filter(d => !parseSizes(d.sizes).length);
+  else if (size !== 'all') list = list.filter(d => parseSizes(d.sizes).includes(size));
+  const sort = document.getElementById('sort-select')?.value || 'roi';
+  list.sort((a, b) => {
+    const aa = calcAnalysis(a), ba = calcAnalysis(b);
+    if (sort === 'profit') return ba.netProfit - aa.netProfit;
+    if (sort === 'roi') return ba.roi - aa.roi;
+    if (sort === 'be') return (aa.breakEven||999) - (ba.breakEven||999);
+    if (sort === 'price') return ba.purchase - aa.purchase;
+    if (sort === 'earned') return dressEarnings(b).pct - dressEarnings(a).pct;
+    if (sort === 'offer') return (+b.offerPct||0) - (+a.offerPct||0);
+    if (sort === 'name') return String(a.name||'').localeCompare(String(b.name||''));
+    if (sort === 'added') return String(b.addedAt||'').localeCompare(String(a.addedAt||''));
+    return 0;
+  });
+  return list;
+}
+
+function renderStatusSeg() {
+  const counts = { all: dresses.length, considering: 0, purchased: 0, passed: 0 };
+  dresses.forEach(d => counts[d.status||'considering'] = (counts[d.status||'considering']||0) + 1);
+  counts.offer = dresses.filter(d => (+d.offerPct||0) > 0).length;
+  const labels = [['all','All'],['considering','Considering'],['purchased','Purchased'],['passed','Passed']];
+  if (counts.offer) labels.push(['offer','On offer']);
+  document.getElementById('status-seg').innerHTML = labels.map(([k,l]) =>
+    `<button class="${filter===k?'active':''}" onclick="setFilter('${k}')">${l}<span class="count">${counts[k]||0}</span></button>`).join('');
+  document.querySelectorAll('#view-seg button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+}
+
+function renderSizeOptions() {
+  const sel = document.getElementById('size-select');
+  if (!sel) return;
+  const current = sel.value;
+  const all = new Set();
+  dresses.forEach(d => parseSizes(d.sizes).forEach(s => all.add(s)));
+  const sorted = [...all].sort((a,b) => (parseFloat(a)||99) - (parseFloat(b)||99) || a.localeCompare(b));
+  const missing = dresses.filter(d => !parseSizes(d.sizes).length).length;
+  sel.innerHTML = `<option value="all">All sizes</option>` +
+    sorted.map(s => `<option value="${esc(s)}">Size ${esc(s)}</option>`).join('') +
+    (missing ? `<option value="none">Size not added (${missing})</option>` : '');
+  sel.value = [...sel.options].some(o => o.value === current) ? current : 'all';
+}
+
+function render() {
+  renderBrand();
+  const grid = document.getElementById('dress-grid');
+  const empty = document.getElementById('empty-state');
+  const toolbar = document.getElementById('toolbar');
+  const summary = document.getElementById('summary-row');
+  const resultLine = document.getElementById('result-line');
+
+  if (!dresses.length) {
+    empty.style.display = 'block';
+    grid.innerHTML = '';
+    document.getElementById('launch-card').style.display = 'none';
+    summary.style.display = 'none';
+    toolbar.style.display = 'none';
+    resultLine.textContent = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  toolbar.style.display = 'flex';
+  summary.style.display = 'grid';
+
+  const owned = dresses.filter(d => d.status === 'purchased');
+  const considering = dresses.filter(d => (d.status||'considering') === 'considering');
+  const ownedA = owned.map(calcAnalysis);
+  const invest = ownedA.reduce((s,a) => s + a.purchase, 0);
+  const gross = ownedA.reduce((s,a) => s + a.annualGross, 0);
+  const bes = ownedA.map(a => a.breakEven).filter(Boolean);
+  const ownedSizes = new Set(); owned.forEach(d => parseSizes(d.sizes).forEach(s => ownedSizes.add(s)));
+  const bestShort = considering.map(d => ({d, a: calcAnalysis(d)})).sort((x,y) => y.a.roi - x.a.roi)[0];
+
+  renderCollection(owned);
+  const ownedIds = new Set(owned.map(d => d.id));
+  const ownedRentals = rentals.filter(r => ownedIds.has(r.dressId));
+  const earned = owned.reduce((s, d) => s + dressEarnings(d).net, 0);
+  const topEarner = owned.map(d => ({ d, e: dressEarnings(d) })).sort((x, y) => y.e.net - x.e.net)[0];
+  document.getElementById('s-invest').textContent = f(invest);
+  document.getElementById('s-earned').textContent = f(earned);
+  document.getElementById('s-earned-note').textContent = invest ? Math.round(earned / invest * 100) + '% of what you paid, after costs' : 'after cleaning, postage and fees';
+  document.getElementById('s-rentals').textContent = ownedRentals.length;
+  document.getElementById('s-rentals-note').textContent = topEarner && topEarner.e.count ? 'Top earner: ' + (topEarner.d.name||'').split(' ').slice(0,3).join(' ') : 'no rentals yet';
+  document.getElementById('s-gross').textContent = f(gross);
+  document.getElementById('s-gross-note').textContent = 'at ' + RENTALS_PER_YEAR + ' rentals each per year';
+  document.getElementById('s-consider').textContent = considering.length;
+  document.getElementById('s-best').textContent = bestShort ? 'Top pick: ' + (bestShort.d.name||'').split(' ').slice(0,3).join(' ') : 'still considering';
+
+  const onOffer = dresses.filter(d => (+d.offerPct||0) > 0 && (d.status||'considering') === 'considering');
+  const ob = document.getElementById('offer-banner');
+  if (onOffer.length) {
+    const top = [...onOffer].sort((x,y) => (+y.offerPct) - (+x.offerPct))[0];
+    document.getElementById('offer-banner-text').innerHTML = `<strong>${onOffer.length} dress${onOffer.length>1?'es':''} on your shortlist ${onOffer.length>1?'are':'is'} on offer.</strong> Biggest drop: ${esc((top.name||'').split(' ').slice(0,4).join(' '))}, ${top.offerPct}% off.`;
+    ob.style.display = 'flex';
+  } else ob.style.display = 'none';
+  if (filter === 'offer' && !dresses.some(d => (+d.offerPct||0) > 0)) filter = 'all';
+  renderStatusSeg();
+  renderSizeOptions();
+  const sorted = getSorted();
+  resultLine.textContent = `Showing ${sorted.length} of ${dresses.length} dresses`;
+
+  if (!sorted.length) {
+    grid.className = '';
+    grid.innerHTML = `<div class="empty" style="padding:2.5rem 1rem"><div class="empty-title">No dresses match</div><div class="empty-sub">Try clearing the search or filters.</div></div>`;
+  } else if (view === 'list') {
+    grid.className = 'table-wrap';
+    grid.innerHTML = `<table class="dress-table"><thead><tr><th></th><th>Dress</th><th>Status</th><th class="hide-sm">Sizes</th><th class="num hide-sm">Retail</th><th class="num">Rental</th><th class="num hide-sm">Net/wear</th><th class="num hide-sm">Break-even</th><th class="num hide-sm">Rentals</th><th class="num">ROI</th></tr></thead><tbody>${sorted.map(renderRow).join('')}</tbody></table>`;
+  } else {
+    grid.className = 'dress-grid';
+    grid.innerHTML = sorted.map(renderCard).join('');
+  }
+}
+
+// ── INDIVIDUAL DRESS VIEW ──
+function openDressView(id, e) {
+  if (e && e.target.closest('.dc-btn, select, a')) return;
+  const sorted = getSorted();
+  viewIndex = sorted.findIndex(d => d.id === id);
+  renderDressView(sorted[viewIndex], sorted);
+  document.getElementById('dress-view-overlay').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDressView() {
+  document.getElementById('dress-view-overlay').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function navDress(dir) {
+  const sorted = getSorted();
+  viewIndex = (viewIndex + dir + sorted.length) % sorted.length;
+  renderDressView(sorted[viewIndex], sorted);
+}
+
+function renderDressView(d, sorted) {
+  const a = calcAnalysis(d);
+  const signal = scoreSignal(a);
+  const status = d.status || 'considering';
+  const idx = sorted.findIndex(x => x.id === d.id);
+
+  // Image
+  const imgEl = document.getElementById('dv-img');
+  // Keep close button and nav
+  const closeBtn = imgEl.querySelector('.dv-close');
+  const nav = imgEl.querySelector('.dv-nav');
+  const counter = imgEl.querySelector('.dv-counter');
+  // Clear and rebuild image
+  const existingImg = imgEl.querySelector('img');
+  const existingPh = imgEl.querySelector('.dv-img-placeholder');
+  if (existingImg) existingImg.remove();
+  if (existingPh) existingPh.remove();
+  if (d.image) {
+    const img = document.createElement('img');
+    img.src = d.image;
+    img.alt = d.name || 'Dress';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = function(){ this.remove(); const ph = document.createElement('div'); ph.className='dv-img-placeholder'; ph.innerHTML='OO'; imgEl.insertBefore(ph, nav); };
+    imgEl.insertBefore(img, closeBtn);
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'dv-img-placeholder';
+    ph.innerHTML = 'OO';
+    imgEl.insertBefore(ph, closeBtn);
+  }
+  counter.textContent = (idx+1) + ' / ' + sorted.length;
+
+  const signalColors = {green:'var(--green)',amber:'var(--amber)',red:'var(--red)'};
+  const signalTexts = {green:'Strong buy',amber:'Worth considering',red:'Risky investment'};
+
+  document.getElementById('dv-content').innerHTML = `
+    <div class="dv-header">
+      <div class="dv-cat">${d.category||'Evening dresses'} ${d.colour ? '· ' + d.colour : ''}</div>
+      <div class="dv-name">${d.name||'Unnamed dress'}</div>
+      <div class="dv-brand">${d.brand||''}</div>
+    </div>
+
+    <div class="dv-status-row">
+      <div class="dv-status-label">Status:</div>
+      <div class="dv-status-btns">
+        <button class="dv-sb ${status==='considering'?'active-considering':''}" onclick="setStatus('${d.id}','considering')">Considering</button>
+        <button class="dv-sb ${status==='purchased'?'active-purchased':''}" onclick="setStatus('${d.id}','purchased')">Purchased</button>
+        <button class="dv-sb ${status==='passed'?'active-passed':''}" onclick="setStatus('${d.id}','passed')">Passed</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="dv-section-title">Investment signal</div>
+      <div class="dv-score-row">
+        <div class="dv-score-dot" style="background:${signalColors[signal]}"></div>
+        <div class="dv-score-label" style="color:${signalColors[signal]}">${signalTexts[signal]}</div>
+        <div class="dv-score-sub" style="margin-left:4px">— ${scoreTip(signal,a).replace(/^[^—]*—\s*/, '')}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="dv-section-title">Per-rental breakdown</div>
+      <div class="dv-breakdown">
+        <div class="dv-brow"><span class="bl">Rental fee</span><span class="bv pos">+${fd(a.rental)}</span></div>
+        <div class="dv-brow"><span class="bl">Cleaning</span><span class="bv neg">−${fd(a.cleaning)}</span></div>
+        <div class="dv-brow"><span class="bl">Shipping out</span><span class="bv neg">−${fd(a.shipOut)}</span></div>
+        <div class="dv-brow"><span class="bl">Shipping return</span><span class="bv neg">−${fd(a.shipRet)}</span></div>
+        <div class="dv-brow"><span class="bl">Packaging</span><span class="bv neg">−${fd(a.packaging)}</span></div>
+        <div class="dv-brow"><span class="bl">Transaction fee</span><span class="bv neg">−${fd(a.txFee)}</span></div>
+        <div class="dv-brow"><span class="bl">Net profit per wear</span><span class="bv total ${a.netProfit>0?'pos':'neg'}">${a.netProfit>0?'+':'−'}${fd(a.netProfit)}</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="dv-section-title">Break-even</div>
+      <div class="be-label">
+        <span style="font-size:.78rem;color:var(--stone)">${a.breakEven ? Math.ceil(a.breakEven)+' rentals needed' : 'N/A'}</span>
+        <span style="font-size:.78rem;font-weight:500;color:${beBarColor(a.breakEven)}">${a.roi.toFixed(0)}% annual ROI</span>
+      </div>
+      <div class="be-track"><div class="be-fill" style="width:${beBarWidth(a.breakEven)}%;background:${beBarColor(a.breakEven)}"></div></div>
+    </div>
+
+    ${(d.sizes||d.colour||d.fabric) ? `
+    <div class="dv-meta">
+      ${d.sizes ? `<div class="dv-meta-chip">Sizes <span>${d.sizes}</span></div>` : ''}
+      ${d.colour ? `<div class="dv-meta-chip">Colour <span>${d.colour}</span></div>` : ''}
+      ${d.fabric ? `<div class="dv-meta-chip">Fabric <span>${d.fabric}</span></div>` : ''}
+    </div>` : ''}
+
+    ${d.notes && !d.notes.startsWith('http') ? `<div style="font-size:.8rem;color:var(--stone);font-style:italic;line-height:1.6">"${d.notes}"</div>` : ''}
+
+    ${renderRentalSection(d)}
+    ${(+d.offerPct||0) > 0 ? `<div class="dv-offer"><strong>On offer: ${d.offerPct}% off.</strong> ${a.purchase ? 'About ' + f(a.purchase * (1 - d.offerPct/100)) + ' instead of ' + f(a.purchase) + '. ' : ''}Check the shop before buying.</div>` : ''}
+    ${d.priceNote ? `<div class="dv-pricewatch">Price watch: ${d.priceNote.startsWith('ok') ? 'checked ' + (d.priceCheckedAt ? new Date(d.priceCheckedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '') : esc(d.priceNote)}</div>` : ''}
+    <div class="dv-actions-row">
+      ${d.url ? `<a href="${d.url}" target="_blank" class="dv-action-btn">View listing ↗</a>` : ''}
+      <button class="dv-action-btn primary" onclick="editDress('${d.id}');closeDressView()">Edit dress</button>
+    </div>
+    ${sorted.length > 1 ? (() => {
+      const prev = sorted[(idx - 1 + sorted.length) % sorted.length];
+      const next = sorted[(idx + 1) % sorted.length];
+      const short = n => esc((n || 'Unnamed dress').split(' ').slice(0, 4).join(' '));
+      return `<div class="dv-stepper">
+        <button class="dv-step" onclick="navDress(-1)" title="Previous dress (← key)"><span class="dv-step-arrow">←</span><span><small>Previous</small>${short(prev.name)}</span></button>
+        <span class="dv-step-count">${idx + 1} of ${sorted.length}</span>
+        <button class="dv-step next" onclick="navDress(1)" title="Next dress (→ key)"><span><small>Next</small>${short(next.name)}</span><span class="dv-step-arrow">→</span></button>
+      </div>`;
+    })() : ''}
+  `;
+}
+
+// ── GOOGLE SHEETS SYNC ──
+// The sheet is the master copy. Every browser loads from it on open,
+// and every add / edit / delete is sent to it straight away.
+let SYNC_URL = localStorage.getItem('oo-sync-url') || DEFAULT_SYNC_URL;
+const PENDING_KEY = 'oo-sync-pending';
+const FIRST_SYNC_KEY = 'oo-sync-first-done';
+
+function setSyncUrl(url) {
+  SYNC_URL = url;
+  localStorage.setItem('oo-sync-url', url);
+}
+
+function setSyncBtn(state) {
+  const b = document.getElementById('sync-btn');
+  if (!b) return;
+  const map = {
+    ok:    ['var(--green)', '⟳ Synced'],
+    busy:  ['var(--amber)', '⟳ Syncing…'],
+    error: ['var(--red)',   '⟳ Sync error'],
+    off:   ['var(--terra)', '⟳ Sheets']
+  };
+  const [bg, label] = map[state] || map.off;
+  b.style.background = bg;
+  b.textContent = label;
+}
+
+let lastSheetRentals = null;
+async function sheetGet() {
+  const url = SYNC_URL + (SYNC_URL.includes('?') ? '&' : '?') + 'action=readAll&t=' + Date.now();
+  const res = await fetch(url, { redirect: 'follow' });
+  const data = await res.json();
+  if (!data.ok || !Array.isArray(data.dresses)) throw new Error(data.error || 'Unexpected reply from sheet');
+  lastSheetRentals = Array.isArray(data.rentals) ? data.rentals : null;
+  return data.dresses;
+}
+
+async function sheetPost(payload) {
+  const res = await fetch(SYNC_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Sync failed');
+  return data;
+}
+
+function getQueue() { try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch(e) { return []; } }
+function setQueue(q) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(q)); } catch(e) {} }
+
+// Uploaded photos (base64) are too big for the sheet, so they stay on this device only
+function cleanForSheet(d) {
+  const c = { ...d };
+  if (typeof c.image === 'string' && c.image.startsWith('data:')) c.image = '';
+  return c;
+}
+
+function queueOp(op) {
+  if (!SYNC_URL) return;
+  const q = getQueue(); q.push(op); setQueue(q);
+  flushQueue();
+}
+function pushDress(d)    { queueOp({ action: 'upsert', dress: cleanForSheet(d) }); }
+function pushMany(list)  { if (list.length) queueOp({ action: 'upsertMany', dresses: list.map(cleanForSheet) }); }
+function pushDelete(id)  { queueOp({ action: 'delete', id }); }
+
+let flushing = null;
+function flushQueue() {
+  if (!SYNC_URL) return Promise.resolve(true);
+  if (flushing) return flushing;
+  const run = (async () => {
+    setSyncBtn('busy');
+    try {
+      while (getQueue().length) {
+        try {
+          await sheetPost(getQueue()[0]);
+        } catch(err) {
+          // An older script that doesn't know about rentals yet: keep the rental here, it's re-sent once the script is updated
+          if (!/Unknown action: rental/.test(String(err && err.message))) throw err;
+        }
+        const q = getQueue(); q.shift(); setQueue(q);
+      }
+      setSyncBtn('ok');
+      return true;
+    } catch(e) {
+      console.warn('Sync failed:', e);
+      setSyncBtn('error');
+      showSyncToast('Couldn’t reach your sheet. Changes are saved here and will sync next time.', true);
+      return false;
+    }
+  })();
+  flushing = run;
+  run.finally(() => { if (flushing === run) flushing = null; });
+  return run;
+}
+
+async function pullFromSheet(announce) {
+  if (!SYNC_URL) { setSyncBtn('off'); return; }
+  // Send any unsynced changes first, so they're never overwritten
+  const sent = await flushQueue();
+  if (!sent) return;
+  setSyncBtn('busy');
+  try {
+    const sheet = await sheetGet();
+    // Safety net: never let an empty sheet wipe the dresses saved in this browser.
+    if (!sheet.length) {
+      setSyncBtn('error');
+      showSyncToast('Your sheet came back empty, so nothing was changed here. Check the sync link points at the Wardrobe Tracker sheet.', true);
+      return null;
+    }
+    const local = new Map(dresses.map(d => [d.id, d]));
+    const sheetIds = new Set(sheet.map(d => d.id));
+    const merged = sheet.map(s => {
+      const l = local.get(s.id) || {};
+      const m = { ...l, ...s };
+      if (!s.image && l.image) m.image = l.image; // keep photos uploaded on this device
+      return m;
+    });
+    // First sync in this browser: keep dresses that only exist here
+    // (e.g. added while sync was broken) and send them to the sheet.
+    // Old built-in sample dresses are not re-added.
+    let extras = [];
+    if (!localStorage.getItem(FIRST_SYNC_KEY)) {
+      const seedIds = new Set(SEED_DATA.map(d => d.id));
+      extras = dresses.filter(d => !sheetIds.has(d.id) && !seedIds.has(d.id));
+      localStorage.setItem(FIRST_SYNC_KEY, new Date().toISOString());
+    }
+    dresses = [...extras, ...merged];
+    if (lastSheetRentals) {
+      const sheetRIds = new Set(lastSheetRentals.map(r => r.id));
+      const localOnly = rentals.filter(r => !sheetRIds.has(r.id));
+      rentals = [...lastSheetRentals.map(r => ({ ...r, price: +r.price || 0 })), ...localOnly];
+      saveRentals();
+      localOnly.forEach(r => queueOp({ action: 'rentalUpsert', rental: r }));
+    }
+    save(); render();
+    if (extras.length) pushMany(extras);
+    else setSyncBtn('ok');
+    if (announce || extras.length) {
+      showSyncToast('✓ Loaded ' + merged.length + ' dresses from your sheet' + (extras.length ? ' and added ' + extras.length + ' from this browser' : ''));
+    }
+    return merged.length;
+  } catch(e) {
+    console.warn('Load from sheet failed:', e);
+    setSyncBtn('error');
+    showSyncToast('Couldn’t load from your sheet. Showing the copy saved in this browser.', true);
+    return null;
+  }
+}
+
+function setStatus(id, status) {
+  const d = dresses.find(x => x.id === id);
+  if (!d) return;
+  const prevStatus = d.status;
+  d.status = status;
+  save();
+  render();
+
+  // Sync to Google Sheets
+  pushDress(d);
+
+  // Re-render the view
+  const sorted = getSorted();
+  const newIdx = sorted.findIndex(x => x.id === id);
+  if (newIdx >= 0) { viewIndex = newIdx; renderDressView(sorted[viewIndex], sorted); }
+  else closeDressView();
+}
+
+function showSyncToast(msg, isError) {
+  if (!SYNC_URL) return;
+  let toast = document.getElementById('sync-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'sync-toast';
+    toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:8px 20px;border-radius:20px;font-size:.82rem;z-index:999;transition:opacity .3s';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.background = isError ? 'var(--red)' : 'var(--green)';
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, isError ? 6000 : 3000);
+}
+
+// Swipe navigation on phones
+(function(){
+  let x0 = null, y0 = null;
+  const el = document.getElementById('dress-view');
+  if (!el) return;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) navDress(dx < 0 ? 1 : -1);
+    x0 = y0 = null;
+  }, {passive:true});
+})();
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  const overlay = document.getElementById('dress-view-overlay');
+  if (overlay.style.display === 'flex') {
+    if (e.key === 'ArrowRight') navDress(1);
+    if (e.key === 'ArrowLeft') navDress(-1);
+    if (e.key === 'Escape') closeDressView();
+  }
+});
+
+function setFilter(f) {
+  filter = f;
+  render();
+}
+
+function toggleManual() {
+  document.getElementById('manual-form').classList.toggle('open');
+  const err = document.getElementById('fetch-error');
+  if (err) err.style.display = 'none';
+}
+
+function showFetchError(msg) {
+  const banner = document.getElementById('fetch-error');
+  if (banner) { banner.textContent = msg + ' Please complete details manually.'; banner.style.display = 'block'; }
+  const url = document.getElementById('url-input').value.trim();
+  const urlParts = url.split('/');
+  const slug = urlParts[urlParts.length-1] || urlParts[urlParts.length-2] || '';
+  const guessedName = slug.replace(/-/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+  document.getElementById('m-name').value = guessedName;
+  document.getElementById('manual-form').classList.add('open');
+  document.getElementById('manual-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function fetchUrl() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url) { alert('Please paste a product URL first.'); return; }
+  try {
+    const urlObj = new URL(url);
+    const domain = urlObj.hostname.replace('www.','');
+    const parts = urlObj.pathname.split('/').filter(Boolean);
+    const slug = parts[parts.length-1] || parts[parts.length-2] || '';
+    const name = slug.replace(/[-_]/g,' ').replace(/\.html?$/i,'').replace(/\d{5,}/g,'').trim().split(' ').map(w => w.charAt(0).toUpperCase()+w.slice(1)).join(' ').trim();
+    const brandMap = {'georgiahardinge.co.uk':'Georgia Hardinge','solace-london.com':'Solace London','revolve.com':'Revolve','asos.com':'ASOS','reiss.com':'Reiss','selfridges.com':'Selfridges','net-a-porter.com':'Net-a-Porter','matchesfashion.com':'Matches Fashion','farfetch.com':'Farfetch','olviarose.com':'Olvia Rose','prettylittlething.com':'Pretty Little Thing','houseofcb.com':'House of CB','khanums.co':'Khanums','theoutnet.com':'The Outnet','ajeworld.com':'Aje','lavishalice.com':'Lavish Alice','ba-sh.com':'Ba&sh','flannels.com':'Flannels','neverfullydressed.com':'Never Fully Dressed'};
+    const brand = Object.entries(brandMap).find(([k]) => domain.includes(k))?.[1] || domain.split('.')[0].charAt(0).toUpperCase()+domain.split('.')[0].slice(1);
+    let category = 'Evening dresses';
+    const slugLower = slug.toLowerCase();
+    if (slugLower.includes('bride')||slugLower.includes('bridal')||slugLower.includes('wedding')) category = 'Bridal';
+    else if (slugLower.includes('bridesmaid')) category = 'Bridesmaids';
+    const colours = ['red','blue','green','pink','black','white','cream','ivory','sage','olive','rust','burgundy','navy','gold','silver','blush','nude','yellow','orange','purple','lilac','mint'];
+    const colour = colours.find(c => slugLower.includes(c)) || '';
+    pendingDress = { name: name||'Dress', brand, category, retailPrice:0, colour:colour.charAt(0).toUpperCase()+colour.slice(1), fabric:'', sizes:'', description:'', url, image:'', rentalPrice:'', cleaning:16, shipOut:5.50, shipRet:5.50, packaging:1.50, status:'considering' };
+    showPreview(pendingDress);
+  } catch(e) {
+    showFetchError('Could not read that URL.');
+  }
+}
+
+function showPreview(d) {
+  const fields = document.getElementById('preview-fields');
+  const fieldList = [
+    {key:'name',label:'Dress name',type:'text'},
+    {key:'brand',label:'Brand',type:'text'},
+    {key:'category',label:'Category',type:'select',opts:['Evening dresses','Bridal','Bridesmaids','Other']},
+    {key:'status',label:'Status',type:'select',opts:['considering','purchased','passed']},
+    {key:'retailPrice',label:'Retail price (£)',type:'number'},
+    {key:'rentalPrice',label:'Rental price (£)',type:'number'},
+    {key:'colour',label:'Colour',type:'text'},
+    {key:'image',label:'Image URL',type:'text'},
+  ];
+  fields.innerHTML = fieldList.map(f => {
+    if (f.type === 'select') {
+      const opts = f.opts.map(o => `<option value="${o}" ${d[f.key]===o?'selected':''}>${o}</option>`).join('');
+      return `<div class="preview-field"><label>${f.label}</label><select id="pf-${f.key}">${opts}</select></div>`;
+    }
+    return `<div class="preview-field"><label>${f.label}</label><input id="pf-${f.key}" type="${f.type}" value="${d[f.key]||''}" /></div>`;
+  }).join('');
+  document.getElementById('fetched-preview').classList.add('show');
+}
+
+function cancelPreview() {
+  document.getElementById('fetched-preview').classList.remove('show');
+  pendingDress = null;
+  document.getElementById('url-input').value = '';
+}
+
+function confirmAdd() {
+  const keys = ['name','brand','category','status','retailPrice','rentalPrice','colour','image'];
+  const dress = { ...pendingDress, id: uid(), addedAt: new Date().toISOString() };
+  keys.forEach(k => {
+    const el = document.getElementById('pf-' + k);
+    if (el) dress[k] = el.type==='number' ? parseFloat(el.value)||0 : el.value;
+  });
+  dresses.unshift(dress);
+  save(); render();
+  pushDress(dress);
+  cancelPreview();
+  document.getElementById('url-input').value = '';
+}
+
+function addManual() {
+  const imgInput = document.getElementById('m-image');
+  const base64 = imgInput?.dataset?.base64;
+  if (base64) imgInput.value = base64;
+  const dress = {
+    id: uid(),
+    name: document.getElementById('m-name').value,
+    brand: document.getElementById('m-brand').value,
+    category: document.getElementById('m-cat').value,
+    status: document.getElementById('m-status').value,
+    retailPrice: parseFloat(document.getElementById('m-price').value)||0,
+    rentalPrice: parseFloat(document.getElementById('m-rental').value)||0,
+    sizes: document.getElementById('m-sizes').value,
+    colour: document.getElementById('m-colour').value,
+    url: document.getElementById('m-url').value,
+    fabric: '',
+    cleaning: parseFloat(document.getElementById('m-clean').value)||16,
+    shipOut: parseFloat(document.getElementById('m-ship-out').value)||5.50,
+    shipRet: parseFloat(document.getElementById('m-ship-ret').value)||5.50,
+    packaging: parseFloat(document.getElementById('m-pack').value)||1.50,
+    notes: document.getElementById('m-notes').value,
+    image: imgInput.value,
+    addedAt: new Date().toISOString()
+  };
+  if (!dress.name) { alert('Please enter a dress name'); return; }
+  dresses.unshift(dress);
+  save(); render();
+  pushDress(dress);
+  document.getElementById('manual-form').classList.remove('open');
+  ['m-name','m-brand','m-price','m-rental','m-sizes','m-colour','m-url','m-clean','m-ship-out','m-ship-ret','m-pack','m-notes','m-image'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  const drop = document.getElementById('m-img-drop');
+  if (drop) { drop.innerHTML='<span>📷 Or drag / click to upload image</span><input type="file" accept="image/*" onchange="handleImgFile(event,\'m\')" />'; drop.classList.remove('has-image'); }
+  if (imgInput) { imgInput.value=''; delete imgInput.dataset.base64; }
+}
+
+function deleteDress(id) {
+  if (!confirm('Remove this dress?')) return;
+  dresses = dresses.filter(d => d.id !== id);
+  comparing.delete(id);
+  save(); render();
+  pushDelete(id);
+}
+
+function editDress(id) {
+  const d = dresses.find(x => x.id === id);
+  if (!d) return;
+  editingId = id;
+  const fieldList = [
+    {key:'name',label:'Dress name',type:'text'},
+    {key:'brand',label:'Brand',type:'text'},
+    {key:'category',label:'Category',type:'select',opts:['Evening dresses','Bridal','Bridesmaids','Other']},
+    {key:'status',label:'Status',type:'select',opts:['considering','purchased','passed']},
+    {key:'retailPrice',label:'Retail price (£)',type:'number'},
+    {key:'rentalPrice',label:'Rental price (£)',type:'number'},
+    {key:'sizes',label:'Sizes',type:'text'},
+    {key:'colour',label:'Colour',type:'text'},
+    {key:'url',label:'Product URL',type:'text'},
+    {key:'cleaning',label:'Cleaning cost (£)',type:'number'},
+    {key:'shipOut',label:'Shipping out (£)',type:'number'},
+    {key:'shipRet',label:'Return shipping (£)',type:'number'},
+    {key:'packaging',label:'Packaging (£)',type:'number'},
+    {key:'image',label:'Image',type:'image_field'},
+    {key:'notes',label:'Notes',type:'text'},
+  ];
+  document.getElementById('edit-fields').innerHTML = fieldList.map(f => {
+    if (f.type==='image_field') {
+      const current = (d[f.key]||'');
+      const safeUrl = current.replace(/"/g,'&quot;');
+      return `<div class="form-group" style="grid-column:1/-1">
+        <label>Image</label>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+          <label style="padding:7px 14px;background:var(--ink);color:#fff;border-radius:7px;font-size:.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap">
+            📷 Upload image
+            <input type="file" accept="image/*" style="display:none" onchange="handleEditImgUpload(event)" />
+          </label>
+          <input id="ef-image" placeholder="or paste image URL" type="text" value="${safeUrl}" style="flex:1;padding:7px 10px;border:0.5px solid var(--border-md);border-radius:7px;font-size:.875rem;font-family:'DM Sans',sans-serif;background:var(--cream)" />
+        </div>
+        <div id="edit-img-preview" style="${current?'':'display:none;'}width:100%;height:100px;border-radius:8px;overflow:hidden;border:0.5px solid var(--border)">
+          <img id="edit-img-preview-img" src="${safeUrl}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" />
+        </div>
+      </div>`;
+    }
+    if (f.type==='select') {
+      const opts = f.opts.map(o => `<option value="${o}" ${d[f.key]===o?'selected':''}>${o}</option>`).join('');
+      return `<div class="form-group"><label>${f.label}</label><select id="ef-${f.key}">${opts}</select></div>`;
+    }
+    return `<div class="form-group"><label>${f.label}</label><input id="ef-${f.key}" type="${f.type}" value="${(d[f.key]||'').toString().replace(/"/g,'&quot;')}" /></div>`;
+  }).join('');
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function saveEdit() {
+  const d = dresses.find(x => x.id === editingId);
+  if (!d) return;
+  ['name','brand','category','status','sizes','colour','url','notes','image'].forEach(k => { const el = document.getElementById('ef-'+k); if(el) d[k]=el.value; });
+  ['retailPrice','rentalPrice','cleaning','shipOut','shipRet','packaging'].forEach(k => { const el = document.getElementById('ef-'+k); if(el) d[k]=parseFloat(el.value)||0; });
+  save(); render(); closeModal();
+  pushDress(d);
+}
+
+function closeModal() { document.getElementById('edit-modal').style.display='none'; editingId=null; }
+
+function toggleCompare(id, el) {
+  if (comparing.has(id)) { comparing.delete(id); el.classList.remove('sel'); el.textContent=''; }
+  else if (comparing.size < 4) { comparing.add(id); el.classList.add('sel'); el.textContent='✓'; }
+  else { alert('Max 4 dresses.'); return; }
+  const bar = document.getElementById('compare-bar');
+  if (comparing.size >= 2) { bar.classList.remove('hidden'); document.getElementById('compare-count').textContent=comparing.size+' dresses selected'; }
+  else bar.classList.add('hidden');
+}
+
+function clearCompare() { comparing.clear(); document.getElementById('compare-bar').classList.add('hidden'); render(); }
+
+function showComparison() {
+  const selected = [...comparing].map(id => dresses.find(d => d.id===id)).filter(Boolean);
+  const analyses = selected.map(d => ({d, a:calcAnalysis(d)}));
+  const metrics = [
+    {label:'Retail price',fn:(d,a)=>f(a.purchase)},
+    {label:'Rental price',fn:(d,a)=>f(a.rental)},
+    {label:'Net profit/wear',fn:(d,a)=>fd(a.netProfit),hi:true},
+    {label:'Break-even',fn:(d,a)=>a.breakEven?a.breakEven.toFixed(1)+' rentals':'—',lo:true},
+    {label:'Annual gross (×'+RENTALS_PER_YEAR+')',fn:(d,a)=>f(a.annualGross),hi:true},
+    {label:'ROI (annual)',fn:(d,a)=>a.roi.toFixed(0)+'%',hi:true},
+    {label:'Signal',fn:(d,a)=>({green:'🟢 Buy',amber:'🟡 Consider',red:'🔴 Risky'})[scoreSignal(a)]},
+  ];
+  let html = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr><th style="text-align:left;padding:8px;color:var(--stone);border-bottom:1px solid var(--border)">Metric</th>`;
+  selected.forEach(d => { html += `<th style="text-align:center;padding:8px;color:var(--ink);border-bottom:1px solid var(--border)">${d.name}<br><span style="font-weight:400;color:var(--stone);font-size:.72rem">${d.brand||''}</span></th>`; });
+  html += `</tr></thead><tbody>`;
+  metrics.forEach((m,mi) => {
+    const vals = analyses.map(({d,a})=>m.fn(d,a));
+    html += `<tr style="background:${mi%2===0?'var(--stone-lt)':'var(--white)'}"><td style="padding:8px;color:var(--stone)">${m.label}</td>`;
+    vals.forEach(v => { html += `<td style="text-align:center;padding:8px">${v}</td>`; });
+    html += `</tr>`;
+  });
+  html += `</tbody></table></div>`;
+  document.getElementById('compare-content').innerHTML = html;
+  document.getElementById('compare-modal').style.display = 'flex';
+}
+
+function closeCompareModal() { document.getElementById('compare-modal').style.display='none'; }
+
+function handleEditImgUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const imgInput = document.getElementById('ef-image');
+    if (imgInput) imgInput.value = ev.target.result;
+    const preview = document.getElementById('edit-img-preview');
+    const previewImg = document.getElementById('edit-img-preview-img');
+    if (preview && previewImg) { previewImg.src = ev.target.result; preview.style.display = 'block'; }
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleImgDrop(e, prefix) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const drop = document.getElementById(prefix+'-img-drop');
+      drop.innerHTML = '<img src="'+ev.target.result+'" alt="dress" style="width:100%;height:100%;object-fit:cover;border-radius:7px"/>';
+      drop.classList.add('has-image');
+      const imgInput = document.getElementById(prefix+'-image');
+      if(imgInput) imgInput.dataset.base64 = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function handleImgFile(e, prefix) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const imgInput = document.getElementById(prefix+'-image');
+    if (imgInput) { imgInput.value = ev.target.result; imgInput.dataset.base64 = ev.target.result; }
+    const preview = document.getElementById(prefix+'-img-preview');
+    const previewImg = document.getElementById(prefix+'-img-preview-img');
+    if (preview && previewImg) { previewImg.src = ev.target.result; preview.style.display = 'block'; }
+  };
+  reader.readAsDataURL(file);
+}
+
+// Global paste — capture clipboard image anywhere on page
+document.addEventListener('paste', function(e) {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const src = ev.target.result;
+        const editOpen = document.getElementById('edit-modal').style.display === 'flex';
+        if (editOpen) {
+          const imgInput = document.getElementById('ef-image');
+          if (imgInput) imgInput.value = src;
+          const preview = document.getElementById('edit-img-preview');
+          const previewImg = document.getElementById('edit-img-preview-img');
+          if (preview && previewImg) { previewImg.src = src; preview.style.display = 'block'; }
+        } else {
+          const imgInput = document.getElementById('m-image');
+          if (imgInput) { imgInput.value = src; imgInput.dataset.base64 = src; }
+          const preview = document.getElementById('m-img-preview');
+          const previewImg = document.getElementById('m-img-preview-img');
+          if (preview && previewImg) { previewImg.src = src; preview.style.display = 'block'; }
+          document.getElementById('manual-form').classList.add('open');
+        }
+      };
+      reader.readAsDataURL(file);
+      break;
+    }
+  }
+});
+
+function previewImageUrl(prefix) {
+  const input = document.getElementById(prefix+'-image');
+  const url = input.value.trim();
+  if (url) {
+    const drop = document.getElementById(prefix+'-img-drop');
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'dress';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:7px';
+    img.onerror = function(){ drop.innerHTML='<span style="font-size:.75rem;color:var(--stone)">Could not load image</span>'; drop.classList.remove('has-image'); };
+    drop.innerHTML = '';
+    drop.appendChild(img);
+    drop.classList.add('has-image');
+    delete input.dataset.base64;
+  }
+}
+
+function openSyncSettings() {
+  const input = document.getElementById('sync-url-input');
+  if (input) input.value = SYNC_URL || '';
+  document.getElementById('sync-status').style.display = 'none';
+  const disconnectBtn = document.getElementById('disconnect-btn');
+  if (disconnectBtn) disconnectBtn.style.display = SYNC_URL ? 'inline-block' : 'none';
+  const reloadBtn = document.getElementById('reload-btn');
+  if (reloadBtn) reloadBtn.style.display = SYNC_URL ? 'inline-block' : 'none';
+  document.getElementById('sync-modal').style.display = 'flex';
+}
+
+function closeSyncModal() { document.getElementById('sync-modal').style.display = 'none'; }
+
+async function saveSyncUrl() {
+  const url = document.getElementById('sync-url-input').value.trim();
+  if (!url) { alert('Please paste your Apps Script URL.'); return; }
+  setSyncUrl(url);
+  // Test connection
+  const status = document.getElementById('sync-status');
+  status.style.display = 'block';
+  status.style.background = 'var(--amber-lt)';
+  status.style.color = 'var(--amber)';
+  status.textContent = 'Testing connection...';
+  try {
+    const list = await sheetGet();
+    status.style.background = 'var(--green-lt)';
+    status.style.color = 'var(--green)';
+    status.textContent = '✓ Connected. Found ' + list.length + ' dresses in your sheet. Every change now saves to the sheet.';
+    await pullFromSheet(true);
+  } catch(e) {
+    setSyncBtn('error');
+    status.style.background = 'var(--red-lt)';
+    status.style.color = 'var(--red)';
+    status.textContent = '✕ Could not connect. Check the URL, that you deployed a NEW VERSION of the updated script, and that access is set to Anyone.';
+  }
+}
+
+async function reloadFromSheet() {
+  const status = document.getElementById('sync-status');
+  status.style.display = 'block';
+  status.style.background = 'var(--amber-lt)';
+  status.style.color = 'var(--amber)';
+  status.textContent = 'Loading from your sheet...';
+  const n = await pullFromSheet(true);
+  if (n === null || n === undefined) {
+    status.style.background = 'var(--red-lt)';
+    status.style.color = 'var(--red)';
+    status.textContent = '✕ Could not load from your sheet.';
+  } else {
+    status.style.background = 'var(--green-lt)';
+    status.style.color = 'var(--green)';
+    status.textContent = '✓ Loaded ' + n + ' dresses from your sheet.';
+  }
+}
+
+function clearSyncUrl() {
+  SYNC_URL = '';
+  localStorage.removeItem('oo-sync-url');
+  closeSyncModal();
+  setSyncBtn('off');
+}
+
+function exportWardrobe() {
+  if (!dresses.length) { alert('No dresses to export.'); return; }
+  const blob = new Blob([JSON.stringify(dresses, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'OnOccasion_Wardrobe_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importWardrobe(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) { alert('Invalid file.'); return; }
+      const withStatus = imported.map(d => ({...d, status: d.status || 'considering'}));
+      if (dresses.length > 0) {
+        if (!confirm('Add imported dresses to existing wardrobe?')) return;
+        const existingIds = new Set(dresses.map(d => d.id));
+        const newDresses = withStatus.filter(d => !existingIds.has(d.id));
+        dresses = [...dresses, ...newDresses];
+        pushMany(newDresses);
+        alert('Added ' + newDresses.length + ' dresses.');
+      } else {
+        dresses = withStatus;
+        pushMany(withStatus);
+        alert('Wardrobe loaded — ' + dresses.length + ' dresses.');
+      }
+      save(); render();
+    } catch(err) { alert('Could not read file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+render();
+setSyncBtn(SYNC_URL ? 'busy' : 'off');
+pullFromSheet();
+</script>
+</body>
+</html>
